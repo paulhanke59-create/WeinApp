@@ -36,10 +36,20 @@ input[type=text],input[type=password],select{width:100%;padding:11px;border-radi
 .hist:last-child{border:0}
 .spin{display:none;text-align:center;padding:20px;color:var(--gold)}
 ul{margin:4px 0;padding-left:20px}
+.cats{display:flex;gap:8px;flex-wrap:wrap}
+.cats button{flex:1;min-width:90px;background:var(--card2)}
+.cats button.on{background:var(--gold);color:#1b1014;font-weight:600}
+.item{padding:10px 0;border-bottom:1px solid #3b2830}
+.item:last-child{border:0}
+.item .top{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+.item .act{display:flex;gap:8px;margin-top:8px}
+.item select{flex:1;padding:8px}
+.item button{padding:8px 12px;background:#5a2a36}
+.mini{font-size:.85rem;padding:8px 12px}
 </style>
 </head>
 <body>
-<div id="ver">v1.3</div>
+<div id="ver">v1.4</div>
 <header>
   <h1>Oli's WeinApp</h1>
   <small>Flasche fotografieren – Profil, Herkunft, Winzer & Speiseempfehlung</small>
@@ -62,6 +72,16 @@ ul{margin:4px 0;padding-left:20px}
 <div class="spin" id="spin">⏳ Wein wird analysiert …</div>
 <div id="err" class="card" style="display:none;border:1px solid var(--wine2)"></div>
 <div id="result"></div>
+
+<div class="card" id="mine">
+  <h2>Meine Weine</h2>
+  <div class="cats" id="tabs"></div>
+  <div id="saved" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="sec mini" id="exp">⬇️ Sichern (Datei)</button>
+    <label class="btn sec mini" style="text-align:center">⬆️ Laden<input id="imp" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</div>
 
 <div class="card">
   <h2>Verlauf</h2>
@@ -167,9 +187,11 @@ const kv=(l,v)=>v?`<div class="kv"><b>${l}</b>${esc(v)}</div>`:'';
 const tags=a=>(a&&a.length)?`<div class="tags">${a.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'';
 
 function render(w){
-  if(!w.erkannt){$('result').innerHTML=`<div class="card"><h2>Nicht erkannt</h2>${esc(w.bewertung?.gesamteindruck||'Bitte ein schärferes Foto vom Etikett aufnehmen.')}</div>`;return}
+  if(!w.erkannt){cur=null;$('result').innerHTML=`<div class="card"><h2>Nicht erkannt</h2>${esc(w.bewertung?.gesamteindruck||'Bitte ein schärferes Foto vom Etikett aufnehmen.')}</div>`;return}
   const h=w.herkunft||{},z=w.winzer||{},q=w.qualitaet||{},b=w.bewertung||{},p=w.profil||{},t=w.trinkreife||{},pr=w.produktion||{};
+  cur=w;
   $('result').innerHTML=`
+  <div class="card"><h2>In „Meine Weine“ speichern</h2><div class="cats" id="savebar"></div><div class="est" style="margin-top:6px">Erneut auf die aktive Kategorie tippen entfernt den Wein wieder.</div></div>
   <div class="card">
     <h2>${esc(w.name)} ${esc(w.jahrgang)}</h2>
     <div class="grid">${kv('Weingut',w.weingut)}${kv('Typ',w.typ)}${kv('Rebsorten',(w.rebsorten||[]).join(', '))}${kv('Erkennungs-Sicherheit',w.sicherheit)}</div>
@@ -204,6 +226,7 @@ function render(w){
     ${kv('Flaschen pro Jahr',pr.flaschen_pro_jahr)}<p>${esc(pr.hinweis)}</p>
   </div>
   <div class="warn">⚠️ Alle Angaben stammen von einer KI und sind Einschätzungen aus Trainingswissen – keine Live-Daten. Punkte, Flaschenzahlen und Rankings bitte bei Bedarf prüfen (Vivino, Wine-Searcher, Weingut-Website).</div>`;
+  updateBar();
 }
 
 function saveHist(w){
@@ -218,6 +241,60 @@ function drawHist(){
   document.querySelectorAll('.hist').forEach(el=>el.onclick=()=>{render(h[el.dataset.i].w);scrollTo({top:0,behavior:'smooth'})});
 }
 drawHist();
+
+/* ---- Meine Weine ---- */
+const CATS=['Kaufen','Interessant','Archiv'];
+const wid=w=>[w.name,w.weingut,w.jahrgang].map(x=>String(x||'').toLowerCase().trim()).join('|');
+let cur=null,tab=LS.get('wine_tab','Kaufen');
+const getSaved=()=>LS.get('wine_saved',[]);
+const putSaved=s=>LS.set('wine_saved',s);
+function catOf(w){const x=getSaved().find(i=>i.id===wid(w));return x?x.cat:null}
+function updateBar(){
+  const b=$('savebar');if(!b||!cur)return;
+  const c=catOf(cur);
+  b.innerHTML=CATS.map(k=>`<button data-c="${k}" class="${c===k?'on':''}">${k}</button>`).join('');
+  b.querySelectorAll('button').forEach(el=>el.onclick=()=>{
+    const s=getSaved(),id=wid(cur),i=s.findIndex(x=>x.id===id),k=el.dataset.c;
+    let removed=false;
+    if(i>=0){if(s[i].cat===k){s.splice(i,1);removed=true}else s[i].cat=k}
+    else s.unshift({id,cat:k,t:Date.now(),w:cur});
+    putSaved(s);if(!removed)tab=k;LS.set('wine_tab',tab);
+    updateBar();drawSaved();
+  });
+}
+function drawSaved(){
+  const s=getSaved();
+  $('tabs').innerHTML=CATS.map(k=>`<button data-c="${k}" class="${tab===k?'on':''}">${k} (${s.filter(x=>x.cat===k).length})</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(el=>el.onclick=()=>{tab=el.dataset.c;LS.set('wine_tab',tab);drawSaved()});
+  const l=s.filter(x=>x.cat===tab);
+  $('saved').innerHTML=l.length?l.map(x=>`<div class="item" data-id="${esc(x.id)}">
+    <div class="top"><span><b>${esc(x.w.name)} ${esc(x.w.jahrgang)}</b><br><span class="est">${esc(x.w.weingut)}${x.w.typ?' · '+esc(x.w.typ):''}</span></span><span class="est">${new Date(x.t).toLocaleDateString('de-DE')}</span></div>
+    <div class="act"><select>${CATS.map(k=>`<option ${k===x.cat?'selected':''}>${k}</option>`).join('')}</select><button title="Löschen">🗑️</button></div>
+  </div>`).join(''):`<span class="est">Nichts in „${tab}“.</span>`;
+  $('saved').querySelectorAll('.item').forEach(el=>{
+    const id=el.dataset.id;
+    el.querySelector('.top').onclick=()=>{const x=getSaved().find(i=>i.id===id);if(x){render(x.w);scrollTo({top:0,behavior:'smooth'})}};
+    el.querySelector('select').onchange=e=>{const a=getSaved();const x=a.find(i=>i.id===id);if(x){x.cat=e.target.value;putSaved(a);tab=x.cat;LS.set('wine_tab',tab);drawSaved();updateBar()}};
+    el.querySelector('button').onclick=()=>{if(confirm('Wein aus der Liste löschen?')){putSaved(getSaved().filter(i=>i.id!==id));drawSaved();updateBar()}};
+  });
+}
+$('exp').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(getSaved(),null,1)],{type:'application/json'}));
+  a.download='meine-weine.json';a.click();
+};
+$('imp').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const n=JSON.parse(await f.text());if(!Array.isArray(n))throw 0;
+    const s=getSaved();let add=0;
+    n.forEach(x=>{if(x&&x.id&&x.w&&CATS.includes(x.cat)&&!s.some(i=>i.id===x.id)){s.push(x);add++}});
+    putSaved(s);drawSaved();alert(add+' Wein(e) geladen.');
+  }catch{alert('Datei konnte nicht gelesen werden.')}
+  e.target.value='';
+};
+if(!CATS.includes(tab))tab='Kaufen';
+drawSaved();
 </script>
 </body>
 </html>
