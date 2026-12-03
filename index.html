@@ -36,6 +36,11 @@ input[type=text],input[type=password],select{width:100%;padding:11px;border-radi
 .hist:last-child{border:0}
 .spin{display:none;text-align:center;padding:20px;color:var(--gold)}
 ul{margin:4px 0;padding-left:20px}
+.search{display:flex;gap:10px;margin-top:12px}
+.search input{flex:1;min-width:0}
+.search button{flex:0 0 54px;padding:0;background:var(--card2);border:2px solid var(--gold);border-radius:12px;display:flex;align-items:center;justify-content:center}
+.search button svg{width:30px;height:30px;fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round}
+.search button:hover{background:#412a33}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px;border-radius:16px;background:var(--card2);border:2px solid var(--gold);color:var(--gold);font-weight:600;cursor:pointer;text-align:center}
 .tile:hover{background:#412a33}
 .tile svg{width:76px;height:76px;fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -55,7 +60,7 @@ ul{margin:4px 0;padding-left:20px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
-<div id="ver">v1.7</div>
+<div id="ver">v1.8</div>
 <header>
   <h1>Oli's WeinApp</h1>
   <small>Flasche fotografieren – Profil, Herkunft, Winzer & Speiseempfehlung</small>
@@ -89,9 +94,9 @@ ul{margin:4px 0;padding-left:20px}
     <label class="tile"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 18a4 4 0 0 1 4-4h14l6 6h24a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><use href="#bt" x="26" y="25" width="12" height="24"/></svg><span>Aus Galerie</span><input id="file" type="file" accept="image/*" hidden></label>
   </div>
   <img id="preview" alt="Vorschau">
-  <div style="margin-top:12px">
-    <input id="textq" type="text" placeholder="…oder Wein eintippen, z. B. „Tignanello 2019“">
-    <button id="textgo" class="sec" style="margin-top:8px;width:100%">Mit Text suchen</button>
+  <div class="search">
+    <input id="textq" type="text" placeholder="…oder Wein eintippen, z. B. „Tignanello 2019“" enterkeyhint="search">
+    <button id="textgo" aria-label="Suchen" title="Suchen"><svg viewBox="0 0 64 64"><circle cx="27" cy="27" r="16"/><path d="M39 39l16 16"/></svg></button>
   </div>
 </div>
 
@@ -163,7 +168,9 @@ async function onFile(e){
   analyze({image:imgB64});
 }
 $('cam').onchange=onFile;$('file').onchange=onFile;
-$('textgo').onclick=()=>{const q=$('textq').value.trim();if(q)analyze({text:q})};
+const doText=()=>{const q=$('textq').value.trim();if(q)analyze({text:q})};
+$('textgo').onclick=doText;
+$('textq').addEventListener('keydown',e=>{if(e.key==='Enter')doText()});
 
 const PROMPT=`Du bist ein erfahrener Sommelier und Weinexperte. Erkenne den Wein (aus dem Etikettenfoto bzw. dem Text) und antworte AUSSCHLIESSLICH mit gültigem JSON auf Deutsch in genau dieser Struktur:
 {
