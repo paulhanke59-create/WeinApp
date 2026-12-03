@@ -88,11 +88,22 @@ h1{margin:6px 0 4px}
 .card.dim{opacity:.55;filter:saturate(.75);transform:scale(.985)}
 .card.focus{opacity:1;border-color:#c47a3c;box-shadow:0 0 0 1px #c47a3c,0 0 26px rgba(196,122,60,.28),0 6px 0 #0006}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
+#gear{position:fixed;top:6px;left:10px;z-index:10;width:34px;height:34px;padding:0;background:#0006;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:none}
+#gear svg{width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#gear:hover{background:#0009}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,6,3,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal[hidden]{display:none}
+.panel{position:relative;width:100%;max-width:420px;background:var(--card);border:1px solid #4a3322;border-left:5px solid #c47a3c;border-radius:10px;padding:18px 16px;box-shadow:0 10px 40px #000a}
+.panel h2{margin:0 0 8px;color:var(--gold)}
+.panel #save{background:#c47a3c;color:#1a0f08;font-weight:700;border-radius:12px;padding:14px;box-shadow:0 5px 0 #7a4a22}
+.panel #save:active{transform:translateY(3px);box-shadow:0 2px 0 #7a4a22}
+.panel .x{position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;background:transparent;color:var(--mute);font-size:1.1rem;border-radius:50%}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
-<div id="ver">v3.3</div>
+<button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
+<div id="ver">v3.4</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -132,15 +143,18 @@ h1{margin:6px 0 4px}
   <div id="history"><span class="est">Noch keine Weine gescannt.</span></div>
 </div>
 
-<details class="card">
-  <summary style="cursor:pointer;color:var(--gold)">⚙️ Einstellungen (Gemini API-Key)</summary>
-  <p class="est">Der Key bleibt nur in diesem Browser (localStorage) und wird nur an Google gesendet. Kostenlos erhältlich bei Google AI Studio.</p>
-  <input id="key" type="password" placeholder="Gemini API-Key">
-  <input id="model" type="text" list="models" style="margin-top:8px" placeholder="Modellname">
-  <datalist id="models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.5-flash"><option value="gemini-3.5-pro"></datalist>
-  <div class="est">Modellname frei änderbar, falls Google Modelle austauscht.</div>
-  <button id="save" style="margin-top:8px">Speichern</button>
-</details>
+<div id="settings" class="modal" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-label="Einstellungen">
+    <button id="closeset" class="x" type="button" aria-label="Schließen">✕</button>
+    <h2>Einstellungen</h2>
+    <p class="est">Der Key bleibt nur in diesem Browser (localStorage) und wird nur an Google gesendet. Kostenlos erhältlich bei Google AI Studio.</p>
+    <input id="key" type="password" placeholder="Gemini API-Key" autocomplete="off">
+    <input id="model" type="text" list="models" style="margin-top:8px" placeholder="Modellname">
+    <datalist id="models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.5-flash"><option value="gemini-3.5-pro"></datalist>
+    <div class="est">Modellname frei änderbar, falls Google Modelle austauscht.</div>
+    <button id="save" type="button" style="margin-top:10px;width:100%">Speichern</button>
+  </div>
+</div>
 
 </main>
 <script>
@@ -152,7 +166,12 @@ $('key').value=LS.get('wine_key','');
 const DEF='gemini-3.5-flash-lite';
 let sm=LS.get('wine_model',DEF);if(/^gemini-2/.test(sm))sm=DEF;
 $('model').value=sm;
-$('save').onclick=()=>{LS.set('wine_key',$('key').value.trim());LS.set('wine_model',$('model').value.trim()||DEF);alert('Gespeichert.')};
+function openSettings(){$('settings').hidden=false;setTimeout(()=>$('key').focus(),50)}
+function closeSettings(){$('settings').hidden=true}
+$('gear').onclick=openSettings;$('closeset').onclick=closeSettings;
+$('settings').addEventListener('click',e=>{if(e.target===$('settings'))closeSettings()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden)closeSettings()});
+$('save').onclick=()=>{LS.set('wine_key',$('key').value.trim());LS.set('wine_model',$('model').value.trim()||DEF);closeSettings();alert('Gespeichert.')};
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -206,7 +225,7 @@ Regeln: Das weltranking ist eine begründete Schätzung auf Basis von Kritikerur
 async function analyze(inp){
   const key=LS.get('wine_key','');
   $('err').style.display='none';
-  if(!key){showErr('Bitte zuerst unter „Einstellungen“ deinen Gemini API-Key eintragen.');return}
+  if(!key){showErr('Bitte zuerst über das Zahnrad oben links deinen Gemini API-Key eintragen.');openSettings();return}
   $('spin').style.display='block';$('result').innerHTML='';
   const parts=[{text:PROMPT}];
   if(inp.image)parts.push({inline_data:{mime_type:'image/jpeg',data:inp.image}});
