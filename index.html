@@ -64,7 +64,7 @@ ul{margin:4px 0;padding-left:20px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
-<div id="ver">v2.0</div>
+<div id="ver">v2.1</div>
 <header>
   <h1>Oli's WeinApp</h1>
   <small>Flasche fotografieren – Profil, Herkunft, Winzer & Speiseempfehlung</small>
@@ -263,14 +263,15 @@ function drawHist(){
 drawHist();
 
 /* ---- Meine Weine ---- */
-const CATS=['Kaufen','Interessant','Archiv'];
+const CATS=['Must!','Interessant','Archiv'];
 const ICON={
- Kaufen:'<svg viewBox="0 0 64 64"><path d="M5 11c4-1 7 0 9 1l7 28c9 1 20 1 29-1l5-19c-14 1-28 1-40-1"/><circle cx="24" cy="51" r="3.5"/><circle cx="46" cy="50" r="3.5"/></svg>',
+ 'Must!':'<svg viewBox="0 0 64 64"><path d="M5 11c4-1 7 0 9 1l7 28c9 1 20 1 29-1l5-19c-14 1-28 1-40-1"/><circle cx="24" cy="51" r="3.5"/><circle cx="46" cy="50" r="3.5"/></svg>',
  Interessant:'<svg viewBox="0 0 64 64"><path d="M32 7c3 6 5 12 8 17 6 1 12 1 18 3-5 4-9 8-13 12 1 6 3 11 3 17-6-3-11-6-16-9-5 3-10 6-16 9 1-6 3-11 3-17-5-4-9-8-13-12 6-2 12-2 18-3 3-5 6-11 8-17z"/></svg>',
  Archiv:'<svg viewBox="0 0 64 64"><path d="M7 13c14-1 36-1 50 0l-1 14c-16 1-32 1-48 0z"/><path d="M11 27c-1 8 0 17 1 26 14 1 26 1 40 0 1-9 1-18 0-26"/><path d="M25 37c6 1 8 1 14 0"/></svg>'};
 const wid=w=>[w.name,w.weingut,w.jahrgang].map(x=>String(x||'').toLowerCase().trim()).join('|');
-let cur=null,tab=LS.get('wine_tab','Kaufen');
-const getSaved=()=>LS.get('wine_saved',[]);
+let cur=null,tab=LS.get('wine_tab','Must!');
+if(tab==='Kaufen')tab='Must!';
+const getSaved=()=>LS.get('wine_saved',[]).map(x=>x.cat==='Kaufen'?{...x,cat:'Must!'}:x);
 const putSaved=s=>LS.set('wine_saved',s);
 function catOf(w){const x=getSaved().find(i=>i.id===wid(w));return x?x.cat:null}
 function updateBar(){
@@ -312,12 +313,12 @@ $('imp').onchange=async e=>{
   try{
     const n=JSON.parse(await f.text());if(!Array.isArray(n))throw 0;
     const s=getSaved();let add=0;
-    n.forEach(x=>{if(x&&x.id&&x.w&&CATS.includes(x.cat)&&!s.some(i=>i.id===x.id)){s.push(x);add++}});
+    n.forEach(x=>{if(x&&x.cat==='Kaufen')x.cat='Must!';if(x&&x.id&&x.w&&CATS.includes(x.cat)&&!s.some(i=>i.id===x.id)){s.push(x);add++}});
     putSaved(s);drawSaved();alert(add+' Wein(e) geladen.');
   }catch{alert('Datei konnte nicht gelesen werden.')}
   e.target.value='';
 };
-if(!CATS.includes(tab))tab='Kaufen';
+if(!CATS.includes(tab))tab='Must!';
 drawSaved();
 </script>
 </body>
