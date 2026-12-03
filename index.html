@@ -102,12 +102,19 @@ h1{margin:6px 0 4px}
 .grp:first-child{border-top:0;margin-top:8px;padding-top:0}
 .grp svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .item{cursor:pointer}
+.notebox{display:flex;gap:10px;align-items:flex-start}
+.notebox textarea{flex:1;min-width:0;min-height:84px;padding:11px;border-radius:9px;border:1px solid #5a3b45;background:#1b1014;color:var(--text);font:inherit;resize:vertical}
+#mic{flex:0 0 54px;height:54px;padding:0;border-radius:12px;background:#c47a3c;color:#1a0f08;box-shadow:0 4px 0 #7a4a22;display:flex;align-items:center;justify-content:center}
+#mic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#mic.rec{background:#d2452f;color:#fff;box-shadow:0 4px 0 #7a2a1c;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.note{margin-top:6px;font-style:italic;white-space:pre-wrap;border-left:2px solid #c47a3c;padding-left:8px;font-size:.92rem}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
 <button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
-<div id="ver">v3.7</div>
+<div id="ver">v3.8</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -230,6 +237,7 @@ async function analyze(inp){
   const key=LS.get('wine_key','');
   $('err').style.display='none';
   if(!key){showErr('Bitte zuerst über das Zahnrad oben links deinen Gemini API-Key eintragen.');openSettings();return}
+  if(typeof rec!=='undefined'&&rec)rec.stop();
   $('spin').style.display='block';$('result').innerHTML='';cur=null;updateBar();
   const parts=[{text:PROMPT}];
   if(inp.image)parts.push({inline_data:{mime_type:'image/jpeg',data:inp.image}});
@@ -267,6 +275,7 @@ function render(w){
     <h2>${esc(w.name)} ${esc(w.jahrgang)}</h2>
     <div class="grid">${kv('Weingut',w.weingut)}${kv('Typ',w.typ)}${kv('Rebsorten',(w.rebsorten||[]).join(', '))}${kv('Erkennungs-Sicherheit',w.sicherheit)}</div>
   </div>
+  <div class="card"><h2>Meine Notiz</h2><div class="notebox"><textarea id="note" rows="3" placeholder="Bemerkung zu diesem Wein …"></textarea><button id="mic" type="button" aria-label="Spracheingabe" title="Spracheingabe"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="23" y="6" width="18" height="30" rx="9"/><path d="M14 30c0 11 8 18 18 18s18-7 18-18M32 48v10M23 58h18"/></svg></button></div></div>
   <div class="card"><h2>Bewertung & Qualität</h2>
     ${rankHtml}
     <div class="grid">${kv('Klassifikation',q.klassifikation)}${kv('Ranking',q.ranking)}${kv('Preis (ca. €)',b.preis_eur_ca)}</div>
@@ -297,7 +306,7 @@ function render(w){
   <div class="card"><h2>Produktion</h2>
     ${kv('Flaschen pro Jahr',pr.flaschen_pro_jahr)}<p>${esc(pr.hinweis)}</p>
   </div>`;
-  updateBar();
+  updateBar();setupNote();
 }
 
 function saveHist(w){
@@ -332,7 +341,7 @@ function updateBar(){
 function pick(k){
   if(!cur){const g=document.getElementById('grp-'+CATS.indexOf(k));if(g)g.scrollIntoView({behavior:'smooth',block:'center'});return}
   const s=getSaved(),id=wid(cur),i=s.findIndex(x=>x.id===id);
-  if(i<0)s.unshift({id,cat:k,t:Date.now(),w:cur});
+  if(i<0)s.unshift({id,cat:k,t:Date.now(),w:cur,note:($('note')?$('note').value.trim():'')});
   else if(s[i].cat===k)s.splice(i,1);
   else s[i].cat=k;
   putSaved(s);updateBar();drawSaved();
@@ -342,7 +351,7 @@ function drawSaved(){
   $('saved').innerHTML=CATS.map((k,gi)=>{
     const l=s.filter(x=>x.cat===k);if(!l.length)return '';
     return `<div class="grp" id="grp-${gi}">${ICON[k]}<span>${k}</span></div>`+l.map(x=>`<div class="item" data-id="${esc(x.id)}">
-      <div class="top"><span><b>${esc(x.w.name)} ${esc(x.w.jahrgang)}</b><br><span class="est">${esc(x.w.weingut)}${x.w.typ?' · '+esc(x.w.typ):''}</span></span><span class="est">${new Date(x.t).toLocaleDateString('de-DE')}</span></div>
+      <div class="top"><span><b>${esc(x.w.name)} ${esc(x.w.jahrgang)}</b><br><span class="est">${esc(x.w.weingut)}${x.w.typ?' · '+esc(x.w.typ):''}</span></span><span class="est">${new Date(x.t).toLocaleDateString('de-DE')}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}
     </div>`).join('');
   }).join('');
   $('saved').querySelectorAll('.item').forEach(el=>el.onclick=()=>{
@@ -385,6 +394,30 @@ addEventListener('scroll',reqFocus,{passive:true});addEventListener('resize',req
 new MutationObserver(reqFocus).observe(document.querySelector('main'),{childList:true,subtree:true,attributes:true,attributeFilter:['style','open']});
 document.querySelectorAll('details.card').forEach(d=>d.addEventListener('toggle',reqFocus));
 updateFocus();
+
+/* ---- Notiz mit Texteingabe und Spracheingabe ---- */
+let rec=null;
+function saveNote(){
+  const ta=$('note');if(!cur||!ta)return;
+  const s=getSaved(),i=s.findIndex(x=>x.id===wid(cur));if(i<0)return;
+  s[i].note=ta.value.trim();putSaved(s);drawSaved();
+}
+function setupNote(){
+  const ta=$('note'),mic=$('mic');if(!ta||!cur)return;
+  const it=getSaved().find(i=>i.id===wid(cur));ta.value=(it&&it.note)||'';
+  let t;ta.oninput=()=>{clearTimeout(t);t=setTimeout(saveNote,300)};
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){mic.style.display='none';return}
+  mic.onclick=()=>{
+    if(rec){rec.stop();return}
+    const r=new SR();rec=r;r.lang='de-DE';r.interimResults=true;r.continuous=true;
+    const base=ta.value?ta.value.replace(/\s*$/,' '):'';
+    r.onresult=e=>{let tx='';for(let i=0;i<e.results.length;i++)tx+=e.results[i][0].transcript;ta.value=base+tx;ta.dispatchEvent(new Event('input'))};
+    r.onend=()=>{if(rec===r)rec=null;mic.classList.remove('rec')};
+    r.onerror=()=>{};
+    mic.classList.add('rec');r.start();
+  };
+}
 </script>
 </body>
 </html>
