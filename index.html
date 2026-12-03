@@ -136,12 +136,43 @@ h1{margin:6px 0 4px}
 .hbg{position:absolute;inset:0;display:flex;align-items:center;padding-left:16px;background:linear-gradient(90deg,#8a2f1f,#5a2a1a);color:#ffd9c9}
 .hbg svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .hrow .hist{position:relative;background:var(--card);border:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding:9px 4px}
+#confirm{z-index:60}
+.spanel{max-height:90vh;overflow:auto}
+.seg{display:flex;gap:8px;margin:6px 0 12px}
+.seg button{flex:1;padding:10px;border-radius:10px;background:var(--card2);color:var(--gold);border:2px solid #c47a3c;font-weight:700}
+.seg button.on{background:#c47a3c;color:#1a0f08}
+.pchips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pchips button{padding:8px 14px;border-radius:20px;background:var(--card2);color:var(--gold);border:2px solid #c47a3c;font-weight:600}
+.pchips button.on{background:#c47a3c;color:#1a0f08}
+#pname{width:100%}
+.sl{margin:12px 0 2px}
+.sl .t{display:flex;justify-content:space-between;font-weight:600;color:var(--gold)}
+.sl input[type=range]{width:100%;accent-color:#c47a3c;margin:4px 0 0}
+.sl .ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mute)}
+.lbl{margin:16px 0 8px;font-weight:600;color:var(--gold)}
+.achips{display:flex;flex-wrap:wrap;gap:6px}
+.achips button{padding:6px 12px;border-radius:16px;background:var(--card2);color:var(--text);border:1px solid #5a3b45;font-size:.9rem}
+.achips button.on{background:#c47a3c;color:#1a0f08;border-color:#c47a3c;font-weight:700}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{flex:1;min-width:0}
+.addrow button{flex:0 0 46px;background:#c47a3c;color:#1a0f08;padding:0;border-radius:10px;font-size:1.4rem}
+.pdel{margin-top:16px;width:100%;background:transparent;color:#e0a07a;border:2px solid #8a4a3a;border-radius:10px;padding:11px}
+.mbig{display:flex;align-items:center;gap:14px;margin:2px 0 8px}
+.mbig .pc{font-size:2.3rem;font-weight:700;color:var(--gold);line-height:1}
+.mbar{height:10px;background:#1b1014;border-radius:6px;overflow:hidden}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#8a4a22,#e0a566)}
+.mrow{display:flex;align-items:center;gap:10px;margin:8px 0 0}
+.mrow .nm{flex:0 0 84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
+.mrow .mbar{flex:1}
+.mrow .pc{flex:0 0 48px;text-align:right;font-weight:700;color:var(--gold)}
+.cta{width:100%;background:#c47a3c;color:#1a0f08;font-weight:700;border-radius:12px;padding:13px;box-shadow:0 4px 0 #7a4a22}
+.pc2{color:var(--gold);font-size:1rem}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
 <button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
-<div id="ver">v4.4</div>
+<div id="ver">v4.6</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -190,15 +221,27 @@ h1{margin:6px 0 4px}
   </div>
 </div>
 <div id="settings" class="modal" hidden>
-  <div class="panel" role="dialog" aria-modal="true" aria-label="Einstellungen">
+  <div class="panel spanel" role="dialog" aria-modal="true" aria-label="Einstellungen">
     <button id="closeset" class="x" type="button" aria-label="Schließen">✕</button>
     <h2>Einstellungen</h2>
-    <p class="est">Der Key bleibt nur in diesem Browser (localStorage) und wird nur an Google gesendet. Kostenlos erhältlich bei Google AI Studio.</p>
-    <input id="key" type="password" placeholder="Gemini API-Key" autocomplete="off">
-    <input id="model" type="text" list="models" style="margin-top:8px" placeholder="Modellname">
-    <datalist id="models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.5-flash"><option value="gemini-3.5-pro"></datalist>
-    <div class="est">Modellname frei änderbar, falls Google Modelle austauscht.</div>
-    <button id="save" type="button" style="margin-top:10px;width:100%">Speichern</button>
+    <div class="seg"><button id="tabTaste" type="button" class="on">Geschmack</button><button id="tabKey" type="button">Zugang</button></div>
+    <div id="secTaste">
+      <div class="pchips" id="pchips"></div>
+      <input id="pname" type="text" placeholder="Name des Profils" maxlength="30" autocomplete="off">
+      <div id="sliders"></div>
+      <div class="lbl">Aromen, die du magst</div>
+      <div class="achips" id="achips"></div>
+      <div class="addrow"><input id="paroma" type="text" placeholder="Eigenes Aroma …" maxlength="30" autocomplete="off"><button id="paddbtn" type="button" aria-label="Aroma hinzufügen">＋</button></div>
+      <button id="pdel" type="button" class="pdel">Profil löschen</button>
+    </div>
+    <div id="secKey" hidden>
+      <p class="est">Der Key bleibt nur in diesem Browser (localStorage) und wird nur an Google gesendet. Kostenlos erhältlich bei Google AI Studio.</p>
+      <input id="key" type="password" placeholder="Gemini API-Key" autocomplete="off">
+      <input id="model" type="text" list="models" style="margin-top:8px" placeholder="Modellname">
+      <datalist id="models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.5-flash"><option value="gemini-3.5-pro"></datalist>
+      <div class="est">Modellname frei änderbar, falls Google Modelle austauscht.</div>
+      <button id="save" type="button" style="margin-top:10px;width:100%">Speichern</button>
+    </div>
   </div>
 </div>
 
@@ -212,9 +255,14 @@ $('key').value=LS.get('wine_key','');
 const DEF='gemini-3.5-flash-lite';
 let sm=LS.get('wine_model',DEF);if(/^gemini-2/.test(sm))sm=DEF;
 $('model').value=sm;
-function openSettings(){$('settings').hidden=false;setTimeout(()=>$('key').focus(),50)}
+function setTab(t){
+  $('secTaste').hidden=t!=='taste';$('secKey').hidden=t!=='key';
+  $('tabTaste').classList.toggle('on',t==='taste');$('tabKey').classList.toggle('on',t==='key');
+  if(t==='key')setTimeout(()=>$('key').focus(),50);
+}
+function openSettings(t){$('settings').hidden=false;drawProfiles();setTab(t||(LS.get('wine_key','')?'taste':'key'))}
 function closeSettings(){$('settings').hidden=true}
-$('gear').onclick=openSettings;$('closeset').onclick=closeSettings;
+$('gear').onclick=()=>openSettings();$('tabTaste').onclick=()=>setTab('taste');$('tabKey').onclick=()=>setTab('key');$('closeset').onclick=closeSettings;
 $('settings').addEventListener('click',e=>{if(e.target===$('settings'))closeSettings()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden)closeSettings()});
 $('save').onclick=()=>{LS.set('wine_key',$('key').value.trim());LS.set('wine_model',$('model').value.trim()||DEF);closeSettings();alert('Gespeichert.')};
@@ -281,12 +329,12 @@ const PROMPT=`Du bist ein erfahrener Sommelier und Weinexperte. Erkenne den Wein
 "passt_zu": [{"gericht":"","grund":""}],
 "passt_nicht_zu": [""]
 }
-Regeln: Das weltranking ist eine begründete Schätzung auf Basis von Kritikerurteilen, Preisniveau, Reputation und Klassifikation – es gibt keine offizielle Weltrangliste. Erfinde keine genauen Zahlen. Wenn du etwas nicht sicher weißt, gib eine ehrliche Schätzung mit Zusatz "(geschätzt)" oder lass das Feld leer. Wenn kein Wein erkennbar ist, setze "erkannt": false und erkläre es in "gesamteindruck".`;
+Regeln: Für profil.aromen nenne 5 bis 8 Aromen und nutze bevorzugt gebräuchliche Begriffe wie Kirsche, Brombeere, Johannisbeere, Pflaume, Erdbeere, Himbeere, Zitrus, Apfel, Birne, Pfirsich, Tropenfrucht, Vanille, Eiche, Rauch, Leder, Tabak, Schokolade, Kaffee, Pfeffer, Kräuter, Minze, Veilchen, Rose, Honig, Butter, Mineralik. Das weltranking ist eine begründete Schätzung auf Basis von Kritikerurteilen, Preisniveau, Reputation und Klassifikation – es gibt keine offizielle Weltrangliste. Erfinde keine genauen Zahlen. Wenn du etwas nicht sicher weißt, gib eine ehrliche Schätzung mit Zusatz "(geschätzt)" oder lass das Feld leer. Wenn kein Wein erkennbar ist, setze "erkannt": false und erkläre es in "gesamteindruck".`;
 
 async function analyze(inp){
   const key=LS.get('wine_key','');
   $('err').style.display='none';
-  if(!key){showErr('Bitte zuerst über das Zahnrad oben links deinen Gemini API-Key eintragen.');openSettings();return}
+  if(!key){showErr('Bitte zuerst über das Zahnrad oben links deinen Gemini API-Key eintragen.');openSettings('key');return}
   if(typeof rec!=='undefined'&&rec)rec.stop();
   $('spin').style.display='block';$('result').innerHTML='';cur=null;updateBar();
   const parts=[{text:PROMPT}];
@@ -325,6 +373,7 @@ function render(w){
     <h2>${esc(w.name)} ${esc(w.jahrgang)}</h2>
     <div class="grid">${kv('Weingut',w.weingut)}${kv('Typ',w.typ)}${kv('Rebsorten',(w.rebsorten||[]).join(', '))}${kv('Erkennungs-Sicherheit',w.sicherheit)}</div>
   </div>
+  <div class="card" id="matchcard"></div>
   <div class="card"><h2>Meine Notiz</h2><div class="notebox"><textarea id="note" rows="3" placeholder="Bemerkung zu diesem Wein …"></textarea><button id="mic" type="button" aria-label="Spracheingabe" title="Spracheingabe"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="23" y="6" width="18" height="30" rx="9"/><path d="M14 30c0 11 8 18 18 18s18-7 18-18M32 48v10M23 58h18"/></svg></button></div></div>
   <div class="card"><h2>Bewertung & Qualität</h2>
     ${rankHtml}
@@ -356,7 +405,7 @@ function render(w){
   <div class="card"><h2>Produktion</h2>
     ${kv('Flaschen pro Jahr',pr.flaschen_pro_jahr)}<p>${esc(pr.hinweis)}</p>
   </div>`;
-  updateBar();setupNote();
+  updateBar();setupNote();drawMatch();
 }
 
 function saveHist(w){
@@ -445,7 +494,7 @@ function drawSaved(){
   $('saved').innerHTML=CATS.map((k,gi)=>{
     const l=s.filter(x=>x.cat===k);if(!l.length)return '';
     return `<div class="grp" id="grp-${gi}">${ICON[k]}<span>${k}</span></div>`+l.map(x=>`<div class="item" data-id="${esc(x.id)}">
-      <div class="top">${x.img?`<img class="th" src="${x.img}" alt="">`:''}<span><b>${esc(x.w.name)} ${esc(x.w.jahrgang)}</b><br><span class="est">${esc(x.w.weingut)}${x.w.typ?' · '+esc(x.w.typ):''}</span></span><span class="est">${new Date(x.t).toLocaleDateString('de-DE')}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}
+      <div class="top">${x.img?`<img class="th" src="${x.img}" alt="">`:''}<span><b>${esc(x.w.name)} ${esc(x.w.jahrgang)}</b><br><span class="est">${esc(x.w.weingut)}${x.w.typ?' · '+esc(x.w.typ):''}</span></span><span style="text-align:right">${badge(x.w)}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}
     </div>`).join('');
   }).join('');
   $('saved').querySelectorAll('.item').forEach(el=>el.onclick=()=>{
@@ -455,7 +504,7 @@ function drawSaved(){
 $('impbtn').onclick=()=>$('imp').click();
 $('exp').onclick=async()=>{
   const d=new Date(),z=n=>String(n).padStart(2,'0');
-  const data=JSON.stringify(getSaved(),null,1),name=`Oli's WeinApp Archiv ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`;
+  const data=JSON.stringify({version:2,weine:getSaved(),profile:getProfiles()},null,1),name=`Oli's WeinApp Archiv ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`;
   if(window.showSaveFilePicker){
     try{
       const h=await showSaveFilePicker({suggestedName:name,types:[{description:'Wein-Archiv',accept:{'application/json':['.json']}}]});
@@ -469,10 +518,18 @@ $('exp').onclick=async()=>{
 $('imp').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{
-    const n=JSON.parse(await f.text());if(!Array.isArray(n))throw 0;
-    const s=getSaved();let add=0;
-    n.forEach(x=>{if(x&&x.cat==='Kaufen')x.cat='Must!';if(x&&x.id&&x.w&&CATS.includes(x.cat)&&!s.some(i=>i.id===x.id)){s.push(x);add++}});
-    putSaved(s);drawSaved();alert(add+' Wein(e) geladen.');
+    const n=JSON.parse(await f.text());
+    const arr=Array.isArray(n)?n:n.weine;if(!Array.isArray(arr))throw 0;
+    const s=getSaved();let add=0,addP=0;
+    arr.forEach(x=>{if(x&&x.cat==='Kaufen')x.cat='Must!';if(x&&x.id&&x.w&&CATS.includes(x.cat)&&!s.some(i=>i.id===x.id)){s.push(x);add++}});
+    putSaved(s);
+    if(!Array.isArray(n)&&Array.isArray(n.profile)){
+      const ps=getProfiles();
+      n.profile.forEach(q=>{if(q&&q.id&&q.name&&q.v&&!ps.some(i=>i.id===q.id)){ps.push({id:q.id,name:String(q.name),v:q.v,aromen:Array.isArray(q.aromen)?q.aromen:[],set:!!q.set});addP++}});
+      putProfiles(ps);
+    }
+    drawSaved();if(cur)drawMatch();
+    alert(add+' Wein(e)'+(addP?' und '+addP+' Profil(e)':'')+' geladen.');
   }catch{alert('Datei konnte nicht gelesen werden.')}
   e.target.value='';
 };
@@ -500,6 +557,92 @@ $('rot').onclick=async()=>{
   if(!curImg)return;
   const n=await rotateData(curImg);showPreview(n);
   if(cur){const s=getSaved(),i=s.findIndex(x=>x.id===wid(cur));if(i>=0){s[i].img=n;putSaved(s);drawSaved()}}
+};
+
+/* ---- Geschmacksprofile und Trefferquote ---- */
+const DIMS=[['koerper','Körper','leicht','kräftig'],['saeure','Säure','mild','frisch'],['tannin','Tannin','weich','herb'],['suesse','Süße','trocken','süß']];
+const AROMEN=['Kirsche','Brombeere','Johannisbeere','Pflaume','Erdbeere','Himbeere','Zitrus','Apfel','Birne','Pfirsich','Tropenfrucht','Vanille','Eiche','Rauch','Leder','Tabak','Schokolade','Kaffee','Pfeffer','Kräuter','Minze','Veilchen','Rose','Honig','Butter','Mineralik'];
+const newProfile=n=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,v:{koerper:3,saeure:3,tannin:3,suesse:2},aromen:[],set:false});
+function getProfiles(){let p=LS.get('wine_profiles',null);if(!Array.isArray(p)||!p.length){p=[newProfile('Ich')];LS.set('wine_profiles',p)}return p}
+const putProfiles=p=>LS.set('wine_profiles',p);
+let editId=null,refT=0;
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'').trim();
+function matchFor(p,w){
+  const pr=(w&&w.profil)||{},diffs=[];
+  DIMS.forEach(([k])=>{const a=+p.v[k],b=+pr[k];if(b>=1&&b<=5&&a>=1)diffs.push(Math.abs(a-b))});
+  const st=diffs.length?Math.max(0,1-(diffs.reduce((x,y)=>x+y,0)/diffs.length)/3):null;
+  let ar=null;const wa=(pr.aromen||[]).map(norm).filter(Boolean);
+  if(p.aromen.length&&wa.length){
+    const hit=p.aromen.filter(a=>{const n=norm(a);return n&&wa.some(x=>x.includes(n)||n.includes(x))}).length;
+    ar=Math.min(1,hit/Math.min(p.aromen.length,wa.length));
+  }
+  let t;if(st!==null&&ar!==null)t=.6*st+.4*ar;else if(st!==null)t=st;else if(ar!==null)t=ar;else return null;
+  return{pct:Math.round(t*100),st:st===null?null:Math.round(st*100),ar:ar===null?null:Math.round(ar*100)};
+}
+const matchWord=p=>p>=85?'Volltreffer':p>=70?'Passt gut':p>=50?'Geht so':'Eher nicht';
+function badge(w){
+  const p=getProfiles().find(q=>q.set);if(!p)return '';
+  const m=matchFor(p,w);return m?`<b class="pc2">${m.pct} %</b>`:'';
+}
+function drawMatch(){
+  const c=$('matchcard');if(!c||!cur)return;
+  const set=getProfiles().filter(p=>p.set);
+  if(!set.length){
+    c.innerHTML='<h2>Trefferquote</h2><button id="mset" type="button" class="cta">Geschmacksprofil anlegen</button>';
+    $('mset').onclick=()=>openSettings('taste');return;
+  }
+  const list=set.map(p=>({p,m:matchFor(p,cur)})).filter(x=>x.m);
+  if(!list.length){c.innerHTML='<h2>Trefferquote</h2><span class="est">Für diesen Wein liegen keine Geschmacksdaten vor.</span>';return}
+  const a=list[0],det=[a.m.st!==null?'Struktur '+a.m.st+' %':'',a.m.ar!==null?'Aromen '+a.m.ar+' %':''].filter(Boolean).join(' · ');
+  c.innerHTML=`<h2>Trefferquote</h2>
+    <div class="mbig"><span class="pc">${a.m.pct} %</span><div><b>${esc(a.p.name)}</b><br><span class="est">${matchWord(a.m.pct)}</span></div></div>
+    <div class="mbar"><i style="width:${a.m.pct}%"></i></div>
+    ${det?`<div class="est" style="margin-top:6px">${det}</div>`:''}
+    ${list.slice(1).map(x=>`<div class="mrow"><span class="nm">${esc(x.p.name)}</span><div class="mbar"><i style="width:${x.m.pct}%"></i></div><span class="pc">${x.m.pct} %</span></div>`).join('')}`;
+}
+function refreshAll(){clearTimeout(refT);refT=setTimeout(()=>{drawMatch();drawSaved()},150)}
+function curProfile(){const ps=getProfiles();if(!ps.some(p=>p.id===editId))editId=ps[0].id;return ps.find(p=>p.id===editId)}
+function mutate(fn,mark=true){const ps=getProfiles(),p=ps.find(q=>q.id===editId);if(!p)return;fn(p);if(mark)p.set=true;putProfiles(ps);refreshAll()}
+function drawChips(){
+  const ps=getProfiles();
+  $('pchips').innerHTML=ps.map(p=>`<button type="button" data-id="${esc(p.id)}" class="${p.id===editId?'on':''}">${esc(p.name||'Profil')}</button>`).join('')+'<button type="button" id="padd" aria-label="Neues Profil">＋</button>';
+  $('pchips').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{editId=b.dataset.id;drawProfiles()});
+  $('padd').onclick=()=>{const q=getProfiles();const n=newProfile(q.length===1?'Freund':'Freund '+q.length);q.push(n);putProfiles(q);editId=n.id;drawProfiles();$('pname').select();$('pname').focus()};
+}
+function drawAromen(){
+  const p=curProfile(),all=[...AROMEN,...p.aromen.filter(a=>!AROMEN.includes(a))];
+  $('achips').innerHTML=all.map(a=>`<button type="button" data-a="${esc(a)}" class="${p.aromen.includes(a)?'on':''}">${esc(a)}</button>`).join('');
+  $('achips').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    mutate(q=>{q.aromen=q.aromen.includes(b.dataset.a)?q.aromen.filter(x=>x!==b.dataset.a):[...q.aromen,b.dataset.a]});
+    drawAromen();
+  });
+}
+function drawProfiles(){
+  const p=curProfile();
+  drawChips();
+  $('pname').value=p.name;
+  $('sliders').innerHTML=DIMS.map(([k,l,a,b])=>`<div class="sl"><div class="t"><span>${l}</span><span id="sv-${k}">${p.v[k]}/5</span></div><input type="range" min="1" max="5" step="1" value="${p.v[k]}" data-k="${k}"><div class="ends"><span>${a}</span><span>${b}</span></div></div>`).join('');
+  $('sliders').querySelectorAll('input').forEach(r=>r.oninput=()=>{
+    $('sv-'+r.dataset.k).textContent=r.value+'/5';
+    mutate(q=>{q.v[r.dataset.k]=+r.value});
+  });
+  drawAromen();
+  $('pdel').style.display=getProfiles().length>1?'block':'none';
+}
+$('pname').oninput=()=>{mutate(q=>{q.name=$('pname').value},false);drawChips()};
+const addAroma=()=>{
+  const v=$('paroma').value.trim();if(!v)return;
+  mutate(q=>{if(!q.aromen.some(x=>norm(x)===norm(v)))q.aromen.push(v)});
+  $('paroma').value='';drawAromen();
+};
+$('paddbtn').onclick=addAroma;
+$('paroma').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addAroma()}});
+$('pdel').onclick=async()=>{
+  const p=curProfile();
+  const ok=await askConfirm({icon:'trash',title:'Profil löschen?',text:p.name||'Profil',yes:'Löschen'});
+  if(!ok)return;
+  const ps=getProfiles().filter(q=>q.id!==p.id);putProfiles(ps.length?ps:[newProfile('Ich')]);
+  editId=null;drawProfiles();refreshAll();
 };
 
 /* ---- Notiz mit Texteingabe und Spracheingabe ---- */
