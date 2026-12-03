@@ -64,7 +64,7 @@ ul{margin:4px 0;padding-left:20px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
-<div id="ver">v2.4</div>
+<div id="ver">v2.5</div>
 <header>
   <h1>Oli's WeinApp</h1>
 </header>
@@ -306,7 +306,7 @@ $('exp').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(getSaved(),null,1)],{type:'application/json'}));
   const d=new Date(),z=n=>String(n).padStart(2,'0');
-  a.download=`Ollis Wein-App_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}.json`;a.click();
+  a.download=`Oli's WeinApp_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}.json`;a.click();
 };
 $('imp').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
