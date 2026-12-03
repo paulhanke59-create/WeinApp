@@ -78,11 +78,16 @@ h1{margin:6px 0 4px}
 .dv i{flex:1;height:2px;background:linear-gradient(90deg,transparent,#c47a3c)}
 .dv i:last-child{background:linear-gradient(270deg,transparent,#c47a3c)}
 .dv b{color:#e0a566;font-size:.8rem;letter-spacing:.2em}
+.io{display:flex;gap:12px;margin-top:12px}
+.io button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 8px;background:#c47a3c;color:#1a0f08;border:0;border-radius:12px;box-shadow:0 5px 0 #7a4a22;font-weight:700;font-size:1.05rem}
+.io button:hover{background:#d38a4a}
+.io button:active{transform:translateY(3px);box-shadow:0 2px 0 #7a4a22}
+.io svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
-<div id="ver">v3.1</div>
+<div id="ver">v3.2</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -110,9 +115,10 @@ h1{margin:6px 0 4px}
   <h2>Meine Weine</h2>
   <div class="cats" id="tabs"></div>
   <div id="saved" style="margin-top:6px"></div>
-  <div class="row" style="margin-top:10px">
-    <button class="sec mini" id="exp">⬇️ Sichern (Datei)</button>
-    <label class="btn sec mini" style="text-align:center">⬆️ Laden<input id="imp" type="file" accept=".json,application/json" hidden></label>
+  <div class="io">
+    <button id="exp" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40v12h44V40"/><path d="M32 8v30M20 26l12 12 12-12"/></svg><span>Sichern</span></button>
+    <button id="impbtn" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40v12h44V40"/><path d="M32 38V8M20 20l12-12 12 12"/></svg><span>Laden</span></button>
+    <input id="imp" type="file" accept=".json,application/json" hidden>
   </div>
 </div>
 
@@ -322,6 +328,7 @@ function drawSaved(){
     el.querySelector('button').onclick=()=>{if(confirm('Wein aus der Liste löschen?')){putSaved(getSaved().filter(i=>i.id!==id));drawSaved();updateBar()}};
   });
 }
+$('impbtn').onclick=()=>$('imp').click();
 $('exp').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(getSaved(),null,1)],{type:'application/json'}));
