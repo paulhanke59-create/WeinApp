@@ -36,6 +36,10 @@ input[type=text],input[type=password],select{width:100%;padding:11px;border-radi
 .hist:last-child{border:0}
 .spin{display:none;text-align:center;padding:20px;color:var(--gold)}
 ul{margin:4px 0;padding-left:20px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px;border-radius:16px;background:var(--card2);border:2px solid var(--gold);color:var(--gold);font-weight:600;cursor:pointer;text-align:center}
+.tile:hover{background:#412a33}
+.tile svg{width:76px;height:76px;fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tile svg .f{fill:var(--gold);stroke:none}
 .cats{display:flex;gap:8px;flex-wrap:wrap}
 .cats button{flex:1;min-width:90px;background:var(--card2)}
 .cats button.on{background:var(--gold);color:#1b1014;font-weight:600}
@@ -49,7 +53,8 @@ ul{margin:4px 0;padding-left:20px}
 </style>
 </head>
 <body>
-<div id="ver">v1.5</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
+<div id="ver">v1.6</div>
 <header>
   <h1>Oli's WeinApp</h1>
   <small>Flasche fotografieren – Profil, Herkunft, Winzer & Speiseempfehlung</small>
@@ -79,8 +84,8 @@ ul{margin:4px 0;padding-left:20px}
     <path d="M76 66h88" stroke="#b73a5c" stroke-width="1.5" stroke-dasharray="4 4" opacity=".8"/>
   </svg>
   <div class="row">
-    <label class="btn">📷 Foto aufnehmen<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
-    <label class="btn sec">🖼️ Bild wählen<input id="file" type="file" accept="image/*" hidden></label>
+    <label class="tile"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 22V10h12M42 10h12v12M54 42v12H42M22 54H10V42"/><use href="#bt" x="24" y="14" width="16" height="36"/></svg><span>Foto aufnehmen</span><input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+    <label class="tile"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 18a4 4 0 0 1 4-4h14l6 6h24a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><use href="#bt" x="26" y="25" width="12" height="24"/></svg><span>Aus Galerie</span><input id="file" type="file" accept="image/*" hidden></label>
   </div>
   <img id="preview" alt="Vorschau">
   <div style="margin-top:12px">
