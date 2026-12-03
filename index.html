@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wein-Scanner</title>
+<style>
+:root{--bg:#1b1014;--card:#2a1a20;--card2:#35222a;--wine:#8e2a45;--wine2:#b73a5c;--gold:#d9b66a;--text:#f3e9ea;--mute:#b9a3a8;--ok:#7bc68f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:18px 16px 8px;text-align:center}
+h1{margin:0;font-size:1.5rem;color:var(--gold);letter-spacing:.5px}
+header small{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:8px 14px 60px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 2px 8px #0005}
+.card h2{margin:0 0 8px;font-size:1.05rem;color:var(--gold)}
+button,.btn{background:var(--wine);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:1rem;cursor:pointer;display:inline-block}
+button:hover,.btn:hover{background:var(--wine2)}
+button.sec{background:var(--card2)}
+input[type=text],input[type=password],select{width:100%;padding:11px;border-radius:9px;border:1px solid #5a3b45;background:#1b1014;color:var(--text);font-size:1rem}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+#preview{max-width:100%;max-height:260px;border-radius:10px;display:none;margin:10px auto 0}
+.tags span{display:inline-block;background:var(--card2);border-radius:20px;padding:3px 11px;margin:3px 4px 3px 0;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 16px}
+.kv b{display:block;color:var(--mute);font-weight:500;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
+.bar{margin:6px 0}
+.bar div.t{display:flex;justify-content:space-between;font-size:.9rem}
+.bar div.b{height:8px;background:#1b1014;border-radius:5px;overflow:hidden}
+.bar div.b i{display:block;height:100%;background:linear-gradient(90deg,var(--wine),var(--gold))}
+.score{font-size:2rem;color:var(--gold);font-weight:700}
+.warn{font-size:.82rem;color:var(--mute);margin-top:8px}
+.est{color:var(--mute);font-size:.8rem}
+.hist{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #3b2830;cursor:pointer}
+.hist:last-child{border:0}
+.spin{display:none;text-align:center;padding:20px;color:var(--gold)}
+ul{margin:4px 0;padding-left:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍷 Wein-Scanner</h1>
+  <small>Flasche fotografieren – Profil, Herkunft, Winzer & Speiseempfehlung</small>
+</header>
+<main>
+
+<div class="card">
+  <h2>1 · Flasche scannen</h2>
+  <div class="row">
+    <label class="btn">📷 Foto aufnehmen<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+    <label class="btn sec">🖼️ Bild wählen<input id="file" type="file" accept="image/*" hidden></label>
+  </div>
+  <img id="preview" alt="Vorschau">
+  <div style="margin-top:12px">
+    <input id="textq" type="text" placeholder="…oder Wein eintippen, z. B. „Tignanello 2019“">
+    <button id="textgo" class="sec" style="margin-top:8px;width:100%">Mit Text suchen</button>
+  </div>
+</div>
+
+<div class="spin" id="spin">⏳ Wein wird analysiert …</div>
+<div id="err" class="card" style="display:none;border:1px solid var(--wine2)"></div>
+<div id="result"></div>
+
+<div class="card">
+  <h2>Verlauf</h2>
+  <div id="history"><span class="est">Noch keine Weine gescannt.</span></div>
+</div>
+
+<details class="card">
+  <summary style="cursor:pointer;color:var(--gold)">⚙️ Einstellungen (Gemini API-Key)</summary>
+  <p class="est">Der Key bleibt nur in diesem Browser (localStorage) und wird nur an Google gesendet. Kostenlos erhältlich bei Google AI Studio.</p>
+  <input id="key" type="password" placeholder="Gemini API-Key">
+  <select id="model" style="margin-top:8px">
+    <option value="gemini-2.5-flash">gemini-2.5-flash (schnell)</option>
+    <option value="gemini-2.5-pro">gemini-2.5-pro (genauer)</option>
+  </select>
+  <button id="save" style="margin-top:8px">Speichern</button>
+</details>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let imgB64=null;
+
+$('key').value=LS.get('wine_key','');
+$('model').value=LS.get('wine_model','gemini-2.5-flash');
+$('save').onclick=()=>{LS.set('wine_key',$('key').value.trim());LS.set('wine_model',$('model').value);alert('Gespeichert.')};
+
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function loadImage(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const max=1280,s=Math.min(1,max/Math.max(im.width,im.height));
+        const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        const url=c.toDataURL('image/jpeg',.85);
+        res(url);
+      };
+      im.onerror=rej;im.src=r.result;
+    };
+    r.onerror=rej;r.readAsDataURL(file);
+  });
+}
+async function onFile(e){
+  const f=e.target.files[0];if(!f)return;
+  const url=await loadImage(f);
+  $('preview').src=url;$('preview').style.display='block';
+  imgB64=url.split(',')[1];
+  analyze({image:imgB64});
+}
+$('cam').onchange=onFile;$('file').onchange=onFile;
+$('textgo').onclick=()=>{const q=$('textq').value.trim();if(q)analyze({text:q})};
+
+const PROMPT=`Du bist ein erfahrener Sommelier und Weinexperte. Erkenne den Wein (aus dem Etikettenfoto bzw. dem Text) und antworte AUSSCHLIESSLICH mit gültigem JSON auf Deutsch in genau dieser Struktur:
+{
+"erkannt": true/false,
+"sicherheit": "hoch|mittel|niedrig",
+"name": "", "weingut": "", "jahrgang": "", "typ": "Rot|Weiß|Rosé|Schaumwein|Süß|Likör",
+"rebsorten": [""],
+"herkunft": {"land":"","region":"","appellation":"","lage":"","klima":"","boden":"","besonderheiten":""},
+"winzer": {"gegruendet":"","groesse_ha":"","stil_philosophie":"","bekannt_fuer":"","website_hinweis":""},
+"qualitaet": {"klassifikation":"","einordnung":"","ranking":"Position/Einordnung z. B. in der Region oder Fachpresse"},
+"bewertung": {"punkte_kritiker":[{"quelle":"","punkte":""}],"gesamteindruck":"","preis_eur_ca":""},
+"produktion": {"flaschen_pro_jahr":"geschätzte Zahl oder Spanne","hinweis":""},
+"profil": {"koerper":1-5,"saeure":1-5,"tannin":1-5,"suesse":1-5,"alkohol_prozent":"","aromen":[""],"geschmack":"Beschreibung"},
+"trinkreife": {"von":"","bis":"","optimal":"","trinktemperatur":"","dekantieren":""},
+"passt_zu": [{"gericht":"","grund":""}],
+"passt_nicht_zu": [""]
+}
+Regeln: Erfinde keine genauen Zahlen. Wenn du etwas nicht sicher weißt, gib eine ehrliche Schätzung mit Zusatz "(geschätzt)" oder lass das Feld leer. Wenn kein Wein erkennbar ist, setze "erkannt": false und erkläre es in "gesamteindruck".`;
+
+async function analyze(inp){
+  const key=LS.get('wine_key','');
+  $('err').style.display='none';
+  if(!key){showErr('Bitte zuerst unter „Einstellungen“ deinen Gemini API-Key eintragen.');return}
+  $('spin').style.display='block';$('result').innerHTML='';
+  const parts=[{text:PROMPT}];
+  if(inp.image)parts.push({inline_data:{mime_type:'image/jpeg',data:inp.image}});
+  if(inp.text)parts.push({text:'Wein: '+inp.text});
+  try{
+    const model=LS.get('wine_model','gemini-2.5-flash');
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:.3}})
+    });
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+    let t=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';
+    t=t.replace(/^```json|```$/g,'').trim();
+    const w=JSON.parse(t);
+    render(w);saveHist(w);
+  }catch(e){showErr('Fehler: '+e.message)}
+  finally{$('spin').style.display='none'}
+}
+function showErr(m){$('err').style.display='block';$('err').textContent=m}
+
+const bar=(l,v)=>{v=Math.max(0,Math.min(5,+v||0));return `<div class="bar"><div class="t"><span>${l}</span><span>${v}/5</span></div><div class="b"><i style="width:${v*20}%"></i></div></div>`};
+const kv=(l,v)=>v?`<div class="kv"><b>${l}</b>${esc(v)}</div>`:'';
+const tags=a=>(a&&a.length)?`<div class="tags">${a.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'';
+
+function render(w){
+  if(!w.erkannt){$('result').innerHTML=`<div class="card"><h2>Nicht erkannt</h2>${esc(w.bewertung?.gesamteindruck||'Bitte ein schärferes Foto vom Etikett aufnehmen.')}</div>`;return}
+  const h=w.herkunft||{},z=w.winzer||{},q=w.qualitaet||{},b=w.bewertung||{},p=w.profil||{},t=w.trinkreife||{},pr=w.produktion||{};
+  $('result').innerHTML=`
+  <div class="card">
+    <h2>${esc(w.name)} ${esc(w.jahrgang)}</h2>
+    <div class="grid">${kv('Weingut',w.weingut)}${kv('Typ',w.typ)}${kv('Rebsorten',(w.rebsorten||[]).join(', '))}${kv('Erkennungs-Sicherheit',w.sicherheit)}</div>
+  </div>
+  <div class="card"><h2>Bewertung & Qualität</h2>
+    <div class="grid">${kv('Klassifikation',q.klassifikation)}${kv('Ranking',q.ranking)}${kv('Preis (ca. €)',b.preis_eur_ca)}</div>
+    <p>${esc(q.einordnung)}</p>
+    ${(b.punkte_kritiker||[]).map(k=>`<div class="kv"><b>${esc(k.quelle)}</b><span class="score">${esc(k.punkte)}</span></div>`).join('')}
+    <p>${esc(b.gesamteindruck)}</p>
+  </div>
+  <div class="card"><h2>Geschmacksprofil</h2>
+    ${bar('Körper',p.koerper)}${bar('Säure',p.saeure)}${bar('Tannin',p.tannin)}${bar('Süße',p.suesse)}
+    ${kv('Alkohol',p.alkohol_prozent?p.alkohol_prozent+' %':'')}
+    ${tags(p.aromen)}<p>${esc(p.geschmack)}</p>
+  </div>
+  <div class="card"><h2>Passt am besten zu</h2>
+    <ul>${(w.passt_zu||[]).map(x=>`<li><b>${esc(x.gericht)}</b> – ${esc(x.grund)}</li>`).join('')}</ul>
+    ${w.passt_nicht_zu?.length?`<div class="est">Eher nicht zu: ${esc(w.passt_nicht_zu.join(', '))}</div>`:''}
+  </div>
+  <div class="card"><h2>Trinkreife & Service</h2>
+    <div class="grid">${kv('Ab',t.von)}${kv('Bis',t.bis)}${kv('Optimal',t.optimal)}${kv('Temperatur',t.trinktemperatur)}${kv('Dekantieren',t.dekantieren)}</div>
+  </div>
+  <div class="card"><h2>Herkunft</h2>
+    <div class="grid">${kv('Land',h.land)}${kv('Region',h.region)}${kv('Appellation',h.appellation)}${kv('Lage',h.lage)}${kv('Klima',h.klima)}${kv('Boden',h.boden)}</div>
+    <p>${esc(h.besonderheiten)}</p>
+  </div>
+  <div class="card"><h2>Winzer / Weingut</h2>
+    <div class="grid">${kv('Gegründet',z.gegruendet)}${kv('Fläche (ha)',z.groesse_ha)}${kv('Bekannt für',z.bekannt_fuer)}</div>
+    <p>${esc(z.stil_philosophie)}</p>
+  </div>
+  <div class="card"><h2>Produktion</h2>
+    ${kv('Flaschen pro Jahr',pr.flaschen_pro_jahr)}<p>${esc(pr.hinweis)}</p>
+  </div>
+  <div class="warn">⚠️ Alle Angaben stammen von einer KI und sind Einschätzungen aus Trainingswissen – keine Live-Daten. Punkte, Flaschenzahlen und Rankings bitte bei Bedarf prüfen (Vivino, Wine-Searcher, Weingut-Website).</div>`;
+}
+
+function saveHist(w){
+  if(!w.erkannt)return;
+  const h=LS.get('wine_hist',[]);
+  h.unshift({t:Date.now(),w});LS.set('wine_hist',h.slice(0,50));drawHist();
+}
+function drawHist(){
+  const h=LS.get('wine_hist',[]);
+  if(!h.length)return;
+  $('history').innerHTML=h.map((x,i)=>`<div class="hist" data-i="${i}"><span>${esc(x.w.name)} ${esc(x.w.jahrgang)}<br><span class="est">${esc(x.w.weingut)}</span></span><span class="est">${new Date(x.t).toLocaleDateString('de-DE')}</span></div>`).join('');
+  document.querySelectorAll('.hist').forEach(el=>el.onclick=()=>{render(h[el.dataset.i].w);scrollTo({top:0,behavior:'smooth'})});
+}
+drawHist();
+</script>
+</body>
+</html>
