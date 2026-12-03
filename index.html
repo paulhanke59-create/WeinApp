@@ -186,7 +186,7 @@ h1{margin:6px 0 4px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
 <button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
-<div id="ver">v5.4</div>
+<div id="ver">v5.5</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -385,7 +385,7 @@ function render(w){
   <div class="card">
     <h2>${esc(w.name)} ${esc(w.jahrgang)}</h2>
     <div class="grid">${kv('Weingut',w.weingut)}${kv('Typ',w.typ)}${kv('Rebsorten',(w.rebsorten||[]).join(', '))}${kv('Erkennungs-Sicherheit',w.sicherheit)}</div>
-    <button id="wa" type="button" class="cta" style="margin-top:14px"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12a6 6 0 0 1 6-6h36a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H27L14 56V44a6 6 0 0 1-6-6z"/><path d="M20 20h24M20 30h14"/></svg><span>Per WhatsApp senden</span></button>
+    <button id="wa" type="button" class="cta" style="margin-top:14px"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12a6 6 0 0 1 6-6h36a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H27L14 56V44a6 6 0 0 1-6-6z"/><path d="M20 20h24M20 30h14"/></svg><span>Als Bild per WhatsApp senden</span></button>
   </div>
   <div class="card" id="matchcard"></div>
   <div class="card"><h2>Meine Notiz</h2><div class="notebox"><textarea id="note" rows="3" placeholder="Bemerkung zu diesem Wein …"></textarea><button id="mic" type="button" aria-label="Spracheingabe" title="Spracheingabe"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="23" y="6" width="18" height="30" rx="9"/><path d="M14 30c0 11 8 18 18 18s18-7 18-18M32 48v10M23 58h18"/></svg></button></div></div>
@@ -727,38 +727,84 @@ getSaved().forEach(x=>learnAromen(x.w));LS.get('wine_hist',[]).forEach(x=>learnA
 updateBar();drawSaved();
 
 /* ---- Wein per WhatsApp teilen ---- */
-function wineText(w){
-  const h=w.herkunft||{},b=w.bewertung||{},r=b.weltranking||{},p=w.profil||{},t=w.trinkreife||{},L=[];
-  L.push(`🍷 *${[w.name,w.jahrgang].filter(Boolean).join(' ')}*`);
-  const sub=[w.weingut,w.typ,[h.region,h.land].filter(Boolean).join(', ')].filter(Boolean).join(' · ');if(sub)L.push(sub);
-  if((w.rebsorten||[]).length)L.push('Rebsorten: '+w.rebsorten.join(', '));
+function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+async function wineCard(w){
+  const h=w.herkunft||{},b=w.bewertung||{},r=b.weltranking||{},p=w.profil||{},t=w.trinkreife||{};
+  const W=1080,P=64,CW=W-2*P,SER='Georgia, "Times New Roman", serif',SAN='system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+  const img=await loadImg(curImg);
+  const c=document.createElement('canvas');c.width=W;c.height=3600;const x=c.getContext('2d');
+  x.fillStyle='#1c130d';x.fillRect(0,0,W,3600);
+  for(let i=0;i<W;i+=54){x.fillStyle=i%108?'rgba(255,255,255,.018)':'rgba(0,0,0,.14)';x.fillRect(i,0,27,3600)}
+  let y=0;
+  const COP='#e0a566',COP2='#c47a3c',TX='#f0e4d2',MU='#a8957d';
+  const wrap=(t,f,mw)=>{x.font=f;const out=[];let l='';String(t).split(/\s+/).forEach(wd=>{const tt=l?l+' '+wd:wd;if(x.measureText(tt).width>mw&&l){out.push(l);l=wd}else l=tt});if(l)out.push(l);return out};
+  const text=(t,f,col,xx,mw,lh,al)=>{const ls=wrap(t,f,mw);x.font=f;x.fillStyle=col;x.textAlign=al||'left';ls.forEach((l,i)=>x.fillText(l,xx,y+lh*(i+1)-lh*.25));y+=lh*ls.length;return ls.length};
+  const rr=(xx,yy,ww,hh,rad,fill,stroke)=>{x.beginPath();x.roundRect(xx,yy,ww,hh,rad);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=2;x.stroke()}};
+  const label=t=>{y+=34;text(t.toUpperCase(),'600 24px '+SAN,MU,P,CW,30);y+=4};
+  const line=()=>{x.fillStyle='rgba(224,165,102,.25)';x.fillRect(P,y,CW,2)};
+  // Kopf
+  y=56;text("OLI'S WEINAPP",'600 26px '+SAN,COP,W/2,CW,30,'center');y+=8;
+  x.fillStyle=COP2;x.fillRect(W/2-60,y,120,3);y+=44;
+  // Foto
+  if(img){const mh=640,sc=Math.min(CW/img.width,mh/img.height),iw=img.width*sc,ih=img.height*sc,ix=(W-iw)/2;
+    x.save();x.beginPath();x.roundRect(ix,y,iw,ih,28);x.clip();x.drawImage(img,ix,y,iw,ih);x.restore();rr(ix,y,iw,ih,28,null,COP2);y+=ih+44}
+  // Name
+  text([w.name,w.jahrgang].filter(Boolean).join(' '),'700 62px '+SER,COP,W/2,CW,74,'center');
+  const sub=[w.weingut,w.typ].filter(Boolean).join(' · ');if(sub){y+=6;text(sub,'32px '+SER,TX,W/2,CW,42,'center')}
+  const reg=[h.region,h.land].filter(Boolean).join(', ');if(reg){y+=2;text(reg,'28px '+SAN,MU,W/2,CW,38,'center')}
+  if((w.rebsorten||[]).length){y+=2;text(w.rebsorten.join(' · '),'italic 28px '+SER,MU,W/2,CW,38,'center')}
+  y+=30;line();
+  // Ranking
   const tp=parseFloat(String(r.top_prozent).replace(',','.'));
-  if(!isNaN(tp)||r.stufe)L.push('',`⭐ Weltweit: ${!isNaN(tp)?'Top '+String(r.top_prozent).replace(/[^0-9.,]/g,'')+' %':''}${r.stufe?(!isNaN(tp)?' (':'')+r.stufe+(!isNaN(tp)?')':''):''} (Schätzung)`);
-  const kr=(b.punkte_kritiker||[]).filter(k=>k&&k.quelle&&k.punkte).map(k=>`${k.quelle} ${k.punkte}`).join(', ');if(kr)L.push('Kritiker: '+kr);
-  if(b.preis_eur_ca){const pr=String(b.preis_eur_ca);L.push('Preis: ca. '+pr+(/€|eur/i.test(pr)?'':' €'))}
-  const dims=DIMS.filter(([k])=>+p[k]>0).map(([k,l])=>`${l} ${p[k]}/5`).join(' · ');
-  if(dims||(p.aromen||[]).length)L.push('');
-  if(dims)L.push('Geschmack: '+dims);
-  if((p.aromen||[]).length)L.push('Aromen: '+p.aromen.join(', '));
-  const pz=(w.passt_zu||[]).map(x=>x&&x.gericht).filter(Boolean).slice(0,4).join(', ');if(pz)L.push('Passt zu: '+pz);
-  const tr=[t.von&&t.bis?`${t.von}–${t.bis}`:'',t.optimal?`optimal ${t.optimal}`:'',t.trinktemperatur].filter(Boolean).join(' · ');if(tr)L.push('Trinkreife: '+tr);
-  const off=offIds(),ms=getProfiles().filter(q=>q.set&&!off.includes(q.id)).map(q=>({q,m:matchFor(q,w)})).filter(x=>x.m);
-  if(ms.length)L.push('',`🎯 Trefferquote: ${ms.map(x=>`${x.q.name} ${x.m.pct} %`).join(' · ')}`);
-  const note=($('note')&&$('note').value||'').trim();if(note)L.push('',`📝 ${note}`);
-  L.push('',"— aus Oli's WeinApp");
-  return L.join('\n');
+  if(r.stufe||!isNaN(tp)){
+    label('Weltweites Ranking (Schätzung)');
+    text(!isNaN(tp)?'Top '+String(r.top_prozent).replace(/[^0-9.,]/g,'')+' %':r.stufe,'700 84px '+SER,COP,P,CW,96);
+    if(!isNaN(tp)&&r.stufe){text(r.stufe,'30px '+SER,TX,P,CW,40)}
+    if(!isNaN(tp)){y+=14;rr(P,y,CW,18,9,'#33241a');rr(P,y,Math.max(24,CW*Math.max(3,Math.min(100,100-tp))/100),18,9,COP2);y+=18}
+    y+=24;
+  }
+  const kr=(b.punkte_kritiker||[]).filter(k=>k&&k.quelle&&k.punkte).map(k=>`${k.quelle} ${k.punkte}`).join('  ·  ');
+  if(kr){text(kr,'28px '+SAN,TX,P,CW,40);y+=4}
+  if(b.preis_eur_ca){const pr=String(b.preis_eur_ca);text('Preis: ca. '+pr+(/€|eur/i.test(pr)?'':' €'),'28px '+SAN,MU,P,CW,40)}
+  y+=24;line();
+  // Geschmack
+  const dims=DIMS.filter(([k])=>+p[k]>0);
+  if(dims.length){label('Geschmacksprofil');y+=8;
+    dims.forEach(([k,l])=>{text(l,'28px '+SAN,TX,P,300,44);const yy=y-44+22;
+      for(let i=0;i<5;i++){x.beginPath();x.arc(P+360+i*70,yy,20,0,7);x.fillStyle=i<+p[k]?COP2:'#33241a';x.fill()}
+      y+=14});
+  }
+  if((p.aromen||[]).length){y+=14;let cx=P,rowH=60;x.font='26px '+SAN;
+    p.aromen.forEach(a=>{const ww=x.measureText(a).width+44;if(cx+ww>P+CW){cx=P;y+=rowH+4}
+      rr(cx,y,ww,rowH-8,26,'#33241a','rgba(224,165,102,.45)');x.fillStyle=TX;x.textAlign='left';x.fillText(a,cx+22,y+36);cx+=ww+14});
+    y+=rowH+8}
+  // Passt zu
+  const pz=(w.passt_zu||[]).map(q=>q&&q.gericht).filter(Boolean).slice(0,5);
+  if(pz.length){y+=8;line();label('Passt zu');text(pz.join('  ·  '),'30px '+SER,TX,P,CW,42);y+=14}
+  const tr=[t.von&&t.bis?`${t.von}–${t.bis}`:'',t.optimal?`optimal ${t.optimal}`:'',t.trinktemperatur].filter(Boolean).join('  ·  ');
+  if(tr){y+=8;line();label('Trinkreife');text(tr,'30px '+SER,TX,P,CW,42);y+=14}
+  const off=offIds(),ms=getProfiles().filter(q=>q.set&&!off.includes(q.id)).map(q=>({q,m:matchFor(q,w)})).filter(q=>q.m);
+  if(ms.length){y+=8;line();label('Trefferquote');ms.forEach(m=>{text(`${m.q.name}:  ${m.m.pct} %`,'700 34px '+SER,COP,P,CW,48)});y+=8}
+  const note=($('note')&&$('note').value||'').trim();
+  if(note){y+=8;line();label('Notiz');text(note,'italic 30px '+SER,TX,P,CW,42);y+=14}
+  y+=40;
+  const H=Math.ceil(y);const o=document.createElement('canvas');o.width=W;o.height=H;const ox=o.getContext('2d');
+  ox.drawImage(c,0,0,W,H,0,0,W,H);ox.strokeStyle=COP2;ox.lineWidth=6;ox.strokeRect(3,3,W-6,H-6);
+  return new Promise(res=>o.toBlob(res,'image/png'));
 }
 async function shareWine(){
   if(!cur)return;
-  const text=wineText(cur);
+  const btn=$('wa'),lab=btn.querySelector('span'),old=lab.textContent;lab.textContent='Bild wird erstellt …';
   try{
-    if(curImg&&navigator.share&&navigator.canShare){
-      const blob=await (await fetch(curImg)).blob();
-      const file=new File([blob],'Wein.jpg',{type:'image/jpeg'});
-      if(navigator.canShare({files:[file]})){await navigator.share({text,files:[file]});return}
-    }
-  }catch(e){if(e&&e.name==='AbortError')return}
-  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+    const blob=await wineCard(cur);
+    const nm=[cur.name,cur.jahrgang].filter(Boolean).join(' ').replace(/[^\p{L}\p{N} ._-]/gu,'')||'Wein';
+    const file=new File([blob],nm+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+    toast('Bild gespeichert – jetzt in WhatsApp anhängen');
+    setTimeout(()=>window.open('https://wa.me/','_blank'),900);
+  }catch(e){if(!(e&&e.name==='AbortError'))toast('Senden nicht möglich')}
+  finally{lab.textContent=old}
 }
 
 /* ---- Notiz mit Texteingabe und Spracheingabe ---- */
