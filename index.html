@@ -32,6 +32,10 @@ input[type=text],input[type=password],select{width:100%;padding:11px;border-radi
 .score{font-size:2rem;color:var(--gold);font-weight:700}
 .warn{font-size:.82rem;color:var(--mute);margin-top:8px}
 .est{color:var(--mute);font-size:.8rem}
+.rank{background:var(--card2);border:1px solid var(--gold);border-radius:12px;padding:12px 14px;margin:4px 0 12px}
+.rank .big{font-size:2rem;font-weight:700;color:var(--gold);line-height:1.1}
+.rank .stufe{font-weight:600}
+.rank p{margin:8px 0 4px}
 .hist{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #3b2830;cursor:pointer}
 .hist:last-child{border:0}
 .spin{display:none;text-align:center;padding:20px;color:var(--gold)}
@@ -60,7 +64,7 @@ ul{margin:4px 0;padding-left:20px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
-<div id="ver">v1.9</div>
+<div id="ver">v2.0</div>
 <header>
   <h1>Oli's WeinApp</h1>
   <small>Flasche fotografieren – Profil, Herkunft, Winzer & Speiseempfehlung</small>
@@ -160,14 +164,14 @@ const PROMPT=`Du bist ein erfahrener Sommelier und Weinexperte. Erkenne den Wein
 "herkunft": {"land":"","region":"","appellation":"","lage":"","klima":"","boden":"","besonderheiten":""},
 "winzer": {"gegruendet":"","groesse_ha":"","stil_philosophie":"","bekannt_fuer":"","website_hinweis":""},
 "qualitaet": {"klassifikation":"","einordnung":"","ranking":"Position/Einordnung z. B. in der Region oder Fachpresse"},
-"bewertung": {"punkte_kritiker":[{"quelle":"","punkte":""}],"gesamteindruck":"","preis_eur_ca":""},
+"bewertung": {"weltranking":{"stufe":"Weltklasse|Spitzenklasse|Oberklasse|Gehoben|Solide|Einfach","top_prozent":Zahl, z. B. 1 bedeutet Top 1 % aller Weine weltweit,"vergleich":"Einordnung im weltweiten Vergleich, z. B. unter den bekanntesten Weinen seiner Region/Rebsorte","begruendung":"1-2 Sätze, woran du das festmachst (Kritiker, Preis, Reputation, Klassifikation)"},"punkte_kritiker":[{"quelle":"","punkte":""}],"gesamteindruck":"","preis_eur_ca":""},
 "produktion": {"flaschen_pro_jahr":"geschätzte Zahl oder Spanne","hinweis":""},
 "profil": {"koerper":1-5,"saeure":1-5,"tannin":1-5,"suesse":1-5,"alkohol_prozent":"","aromen":[""],"geschmack":"Beschreibung"},
 "trinkreife": {"von":"","bis":"","optimal":"","trinktemperatur":"","dekantieren":""},
 "passt_zu": [{"gericht":"","grund":""}],
 "passt_nicht_zu": [""]
 }
-Regeln: Erfinde keine genauen Zahlen. Wenn du etwas nicht sicher weißt, gib eine ehrliche Schätzung mit Zusatz "(geschätzt)" oder lass das Feld leer. Wenn kein Wein erkennbar ist, setze "erkannt": false und erkläre es in "gesamteindruck".`;
+Regeln: Das weltranking ist eine begründete Schätzung auf Basis von Kritikerurteilen, Preisniveau, Reputation und Klassifikation – es gibt keine offizielle Weltrangliste. Erfinde keine genauen Zahlen. Wenn du etwas nicht sicher weißt, gib eine ehrliche Schätzung mit Zusatz "(geschätzt)" oder lass das Feld leer. Wenn kein Wein erkennbar ist, setze "erkannt": false und erkläre es in "gesamteindruck".`;
 
 async function analyze(inp){
   const key=LS.get('wine_key','');
@@ -200,6 +204,9 @@ const tags=a=>(a&&a.length)?`<div class="tags">${a.map(x=>`<span>${esc(x)}</span
 
 function render(w){
   if(!w.erkannt){cur=null;$('result').innerHTML=`<div class="card"><h2>Nicht erkannt</h2>${esc(w.bewertung?.gesamteindruck||'Bitte ein schärferes Foto vom Etikett aufnehmen.')}</div>`;return}
+  const r=(w.bewertung||{}).weltranking||{};
+  const tp=parseFloat(String(r.top_prozent).replace(',','.'));
+  const rankHtml=(r.stufe||!isNaN(tp))?`<div class="rank"><div class="rk"><span class="est">Weltweites Ranking (Schätzung)</span><div class="big">${!isNaN(tp)?'Top '+esc(String(r.top_prozent).replace(/[^0-9.,]/g,''))+' %':esc(r.stufe)}</div><div class="stufe">${esc(r.stufe)}</div></div>${!isNaN(tp)?`<div class="bar"><div class="b"><i style="width:${Math.max(3,Math.min(100,100-tp))}%"></i></div></div>`:''}<p>${esc(r.vergleich)}</p><div class="est">${esc(r.begruendung)}</div></div>`:'';
   const h=w.herkunft||{},z=w.winzer||{},q=w.qualitaet||{},b=w.bewertung||{},p=w.profil||{},t=w.trinkreife||{},pr=w.produktion||{};
   cur=w;
   $('result').innerHTML=`
@@ -209,6 +216,7 @@ function render(w){
     <div class="grid">${kv('Weingut',w.weingut)}${kv('Typ',w.typ)}${kv('Rebsorten',(w.rebsorten||[]).join(', '))}${kv('Erkennungs-Sicherheit',w.sicherheit)}</div>
   </div>
   <div class="card"><h2>Bewertung & Qualität</h2>
+    ${rankHtml}
     <div class="grid">${kv('Klassifikation',q.klassifikation)}${kv('Ranking',q.ranking)}${kv('Preis (ca. €)',b.preis_eur_ca)}</div>
     <p>${esc(q.einordnung)}</p>
     ${(b.punkte_kritiker||[]).map(k=>`<div class="kv"><b>${esc(k.quelle)}</b><span class="score">${esc(k.punkte)}</span></div>`).join('')}
