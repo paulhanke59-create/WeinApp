@@ -41,8 +41,9 @@ ul{margin:4px 0;padding-left:20px}
 .tile svg{width:76px;height:76px;fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tile svg .f{fill:var(--gold);stroke:none}
 .cats{display:flex;gap:8px;flex-wrap:wrap}
-.cats button{flex:1;min-width:90px;background:var(--card2)}
-.cats button.on{background:var(--gold);color:#1b1014;font-weight:600}
+.cats button{flex:1;min-width:90px;background:var(--card2);color:var(--gold);border:2px solid var(--gold);border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;font-weight:600;font-size:.95rem}
+.cats button svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cats button.on{background:var(--gold);color:#1b1014}
 .item{padding:10px 0;border-bottom:1px solid #3b2830}
 .item:last-child{border:0}
 .item .top{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
@@ -54,7 +55,7 @@ ul{margin:4px 0;padding-left:20px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
-<div id="ver">v1.6</div>
+<div id="ver">v1.7</div>
 <header>
   <h1>Oli's WeinApp</h1>
   <small>Flasche fotografieren – Profil, Herkunft, Winzer & Speiseempfehlung</small>
@@ -269,6 +270,10 @@ drawHist();
 
 /* ---- Meine Weine ---- */
 const CATS=['Kaufen','Interessant','Archiv'];
+const ICON={
+ Kaufen:'<svg viewBox="0 0 64 64"><path d="M5 11c4-1 7 0 9 1l7 28c9 1 20 1 29-1l5-19c-14 1-28 1-40-1"/><circle cx="24" cy="51" r="3.5"/><circle cx="46" cy="50" r="3.5"/></svg>',
+ Interessant:'<svg viewBox="0 0 64 64"><path d="M32 7c3 6 5 12 8 17 6 1 12 1 18 3-5 4-9 8-13 12 1 6 3 11 3 17-6-3-11-6-16-9-5 3-10 6-16 9 1-6 3-11 3-17-5-4-9-8-13-12 6-2 12-2 18-3 3-5 6-11 8-17z"/></svg>',
+ Archiv:'<svg viewBox="0 0 64 64"><path d="M7 13c14-1 36-1 50 0l-1 14c-16 1-32 1-48 0z"/><path d="M11 27c-1 8 0 17 1 26 14 1 26 1 40 0 1-9 1-18 0-26"/><path d="M25 37c6 1 8 1 14 0"/></svg>'};
 const wid=w=>[w.name,w.weingut,w.jahrgang].map(x=>String(x||'').toLowerCase().trim()).join('|');
 let cur=null,tab=LS.get('wine_tab','Kaufen');
 const getSaved=()=>LS.get('wine_saved',[]);
@@ -277,7 +282,7 @@ function catOf(w){const x=getSaved().find(i=>i.id===wid(w));return x?x.cat:null}
 function updateBar(){
   const b=$('savebar');if(!b||!cur)return;
   const c=catOf(cur);
-  b.innerHTML=CATS.map(k=>`<button data-c="${k}" class="${c===k?'on':''}">${k}</button>`).join('');
+  b.innerHTML=CATS.map(k=>`<button data-c="${k}" class="${c===k?'on':''}">${ICON[k]}<span>${k}</span></button>`).join('');
   b.querySelectorAll('button').forEach(el=>el.onclick=()=>{
     const s=getSaved(),id=wid(cur),i=s.findIndex(x=>x.id===id),k=el.dataset.c;
     let removed=false;
@@ -289,7 +294,7 @@ function updateBar(){
 }
 function drawSaved(){
   const s=getSaved();
-  $('tabs').innerHTML=CATS.map(k=>`<button data-c="${k}" class="${tab===k?'on':''}">${k} (${s.filter(x=>x.cat===k).length})</button>`).join('');
+  $('tabs').innerHTML=CATS.map(k=>`<button data-c="${k}" class="${tab===k?'on':''}">${ICON[k]}<span>${k}</span></button>`).join('');
   $('tabs').querySelectorAll('button').forEach(el=>el.onclick=()=>{tab=el.dataset.c;LS.set('wine_tab',tab);drawSaved()});
   const l=s.filter(x=>x.cat===tab);
   $('saved').innerHTML=l.length?l.map(x=>`<div class="item" data-id="${esc(x.id)}">
