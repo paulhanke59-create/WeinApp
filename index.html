@@ -182,6 +182,7 @@ h1{margin:6px 0 4px}
 .cta{display:flex;align-items:center;justify-content:center;gap:10px}
 .cta svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 #menucard .est{margin-top:8px}
+.mrow .qv{display:block;color:var(--gold);font-weight:700;font-size:.85rem;margin-top:3px}
 .mrow{display:block!important;border-top:1px solid #4a3426;padding:2px 0}
 .mrow>summary>span:last-child{min-width:128px;text-align:right}
 .mrow>summary{width:100%;box-sizing:border-box}
@@ -199,7 +200,7 @@ h1{margin:6px 0 4px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
 <button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
-<div id="ver" role="button" tabindex="0" title="Seite neu laden">v7.0</div>
+<div id="ver" role="button" tabindex="0" title="Seite neu laden">v7.1</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -989,9 +990,9 @@ function priceVerdict(x){
   return{f,txt:w[0],cls:w[1]};
 }
 const eur=v=>v==null?'–':Math.round(v)+' €';
-function menuRow(x,big,sub,inner){
+function menuRow(x,big,sub,inner,showQ){
   const pv=priceVerdict(x),pl=x.q!=null?`<div class="sub">${x.q} Pkt.${x.top!=null?' · Top '+x.top+' %':''}</div>`:'';
-  return `<details class="mrow"><summary><span class="nm"><b>${esc(x.n)} ${esc(x.j)}</b><span class="est">${esc([x.g,x.t].filter(Boolean).join(' · '))}</span></span><span><div class="big">${big}</div><div class="sub">${sub}</div></span></summary>
+  return `<details class="mrow"><summary><span class="nm"><b>${esc(x.n)} ${esc(x.j)}</b><span class="est">${esc([x.g,x.t].filter(Boolean).join(' · '))}</span>${showQ&&(x.q!=null||x.top!=null)?`<span class="qv">★ ${[x.q!=null?x.q+' Punkte':'',x.top!=null?'Top '+x.top+' % weltweit':''].filter(Boolean).join(' · ')}</span>`:''}</span><span><div class="big">${big}</div><div class="sub">${sub}</div></span></summary>
   <div class="dt">${x.k?`<p>${esc(x.k)}</p>`:''}${inner||''}
   <div class="est">Karte: ${eur(x.pk)}${x.glas?' (Glas × 5)':''} · üblicher Ladenpreis: ${eur(x.hp)}${pv?` · Aufschlag ×${pv.f.toFixed(1).replace('.',',')}`:''}</div>
   ${tags(x.p.aromen)}
@@ -1013,7 +1014,7 @@ function drawMenu(){
     const sc=x=>{const v=priceVerdict(x);return menuSort==='top'?(x.q??-1):(x.q!=null&&v?(x.q-70)/v.f:-99)};
     const L=[...MENU.w].sort((a,b)=>sc(b)-sc(a));
     h+=L.map(x=>{const v=priceVerdict(x);
-      return menuRow(x,x.pk?eur(x.pk):'–',v?`<span class="vf ${v.cls}">${v.txt} ×${v.f.toFixed(1).replace('.',',')}</span>`:(x.q!=null?x.q+' Pkt.':'–'),'')}).join('');
+      return menuRow(x,x.pk?eur(x.pk):'–',v?`<span class="vf ${v.cls}">${v.txt} ×${v.f.toFixed(1).replace('.',',')}</span>`:'','',true)}).join('');
     h+=`<div class="est" style="margin-top:8px">Qualität, Weltranking und Ladenpreis sind KI-Schätzungen. Aufschlag = Kartenpreis geteilt durch üblichen Ladenpreis.</div>`;
   }
   c.innerHTML=h;
