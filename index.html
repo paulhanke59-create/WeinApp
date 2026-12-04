@@ -1010,7 +1010,7 @@ function menuRow(x,big,sub,inner,showQ){
 }
 function wtype(x){const t=String(x.t||'').toLowerCase().replace(/ß/g,'ss').replace(/ü/g,'ue').replace(/ö/g,'oe').replace(/[éè]/g,'e');
   if(/schaum|sekt|champ|prosecco|cremant|cava|frizz|spumante/.test(t))return 'Schaumwein';
-  if(/ros/.test(t)&&!/rot/.test(t))return 'Rosé';
+  if(/rose|rosato/.test(t)&&!/rot/.test(t))return 'Rosé';
   if(/weiss|white|blanc|bianco/.test(t))return 'Weiß';
   if(/rot|red|rosso|rouge/.test(t))return 'Rot';
   if(/suess|sues|dessert|likor|port|sherry|eiswein|auslese/.test(t))return 'Süß';
