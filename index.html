@@ -182,6 +182,10 @@ h1{margin:6px 0 4px}
 .cta{display:flex;align-items:center;justify-content:center;gap:10px}
 .cta svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 #menucard .est{margin-top:8px}
+.tsub{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.tsub button{padding:6px 12px;border-radius:16px;background:#3a281b;color:var(--gold);border:1px solid #c47a3c;font-weight:600;font-size:.82rem}
+.tsub button.on{background:#c47a3c;color:#1a0f08}
+.linkbtn{background:none;border:0;color:var(--gold);text-decoration:underline;padding:0;font-size:inherit;cursor:pointer}
 #printarea{display:none}
 @media print{
  body>:not(#printarea){display:none!important}
@@ -224,7 +228,7 @@ h1{margin:6px 0 4px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
 <button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
-<div id="ver" role="button" tabindex="0" title="Seite neu laden">v7.5</div>
+<div id="ver" role="button" tabindex="0" title="Seite neu laden">v7.6</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -290,6 +294,7 @@ h1{margin:6px 0 4px}
     <div id="secTaste">
       <div class="pchips" id="pchips"></div>
       <div class="namerow"><input id="pname" type="text" placeholder="Name des Profils" maxlength="30" autocomplete="off"><button id="pdel" type="button" class="trashbtn" aria-label="Profil löschen" title="Profil löschen"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 16h44M24 16v-7h16v7M16 16l3 40h26l3-40M27 26v22M37 26v22"/></svg></button></div>
+      <div class="tsub" id="tsub"></div><div class="est" id="thint" style="margin:6px 0 4px"></div>
       <div id="sliders"></div>
       <div class="lbl">Aromen, die du magst</div>
       <div id="achips"></div>
@@ -616,7 +621,7 @@ $('imp').onchange=async e=>{
     putSaved(s);
     if(!Array.isArray(n)&&Array.isArray(n.profile)){
       const ps=getProfiles();
-      n.profile.forEach(q=>{if(q&&q.id&&q.name&&q.v&&!ps.some(i=>i.id===q.id)){ps.push({id:q.id,name:String(q.name),v:q.v,aromen:Array.isArray(q.aromen)?q.aromen:[],set:!!q.set});addP++}});
+      n.profile.forEach(q=>{if(q&&q.id&&q.name&&q.v&&!ps.some(i=>i.id===q.id)){ps.push({id:q.id,name:String(q.name),v:q.v,aromen:Array.isArray(q.aromen)?q.aromen:[],set:!!q.set,t:(q.t&&typeof q.t==='object')?q.t:undefined});addP++}});
       putProfiles(ps);
     }
     drawSaved();if(cur)drawMatch();
@@ -668,8 +673,9 @@ function getProfiles(){let p=LS.get('wine_profiles',null);if(!Array.isArray(p)||
 const putProfiles=p=>LS.set('wine_profiles',p);
 let editId=null,refT=0;
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'').trim();
-function matchFor(p,w){
+function matchFor(p0,w){
   const pr=(w&&w.profil)||{},diffs=[];
+  const p=(p0.t&&p0.t[wtype({t:w&&(w.typ||w.t)})])||p0;
   DIMS.forEach(([k])=>{const a=+p.v[k],b=+pr[k];if(b>=1&&b<=5&&a>=1)diffs.push(Math.abs(a-b))});
   const st=diffs.length?Math.max(0,1-(diffs.reduce((x,y)=>x+y,0)/diffs.length)/3):null;
   let ar=null;const wa=(pr.aromen||[]).map(norm).filter(Boolean);
@@ -715,7 +721,11 @@ function drawMatch(){
 }
 function refreshAll(){clearTimeout(refT);refT=setTimeout(()=>{drawMatch();drawSaved()},150)}
 function curProfile(){const ps=getProfiles();if(!ps.some(p=>p.id===editId))editId=ps[0].id;return ps.find(p=>p.id===editId)}
-function mutate(fn,mark=true){const ps=getProfiles(),p=ps.find(q=>q.id===editId);if(!p)return;fn(p);if(mark)p.set=true;putProfiles(ps);refreshAll()}
+let editT='Allgemein';
+const SUBT=['Rot','Weiß','Rosé','Schaumwein'];
+const rdT=p=>editT==='Allgemein'?p:((p.t&&p.t[editT])||null);
+function tgtT(q){if(editT==='Allgemein')return q;q.t=q.t||{};if(!q.t[editT])q.t[editT]={v:{...q.v},aromen:[...q.aromen]};return q.t[editT]}
+function mutate(fn,mark=true,general=false){const ps=getProfiles(),p=ps.find(q=>q.id===editId);if(!p)return;fn(general?p:tgtT(p));if(mark)p.set=true;putProfiles(ps);refreshAll()}
 function drawChips(){
   const ps=getProfiles();
   $('pchips').innerHTML=ps.map(p=>`<button type="button" data-id="${esc(p.id)}" class="${p.id===editId?'on':''}">${esc(p.name||'Profil')}</button>`).join('')+'<button type="button" id="padd" aria-label="Neues Profil">＋</button>';
@@ -741,7 +751,7 @@ function groupIndex(a){
   return best;
 }
 function drawAromen(){
-  const p=curProfile(),seen=new Set(),buckets=AGROUPS.map(()=>[]),other=[];
+  const p0=curProfile(),p=rdT(p0)||p0,seen=new Set(),buckets=AGROUPS.map(()=>[]),other=[];
   [...AROMEN,...extraAromen(),...p.aromen].forEach(a=>{
     if(seen.has(a))return;seen.add(a);
     const gi=groupIndex(a);(gi>=0?buckets[gi]:other).push(a);
@@ -754,9 +764,13 @@ function drawAromen(){
   });
 }
 function drawProfiles(){
-  const p=curProfile();
+  const p0=curProfile(),own=rdT(p0),p=own||p0;
   drawChips();
-  $('pname').value=p.name;
+  $('pname').value=p0.name;
+  $('tsub').innerHTML=['Allgemein',...SUBT].map(t=>`<button type="button" data-t="${t}" class="${t===editT?'on':''}">${t}${t!=='Allgemein'&&p0.t&&p0.t[t]?' •':''}</button>`).join('');
+  $('tsub').querySelectorAll('button').forEach(b=>b.onclick=()=>{editT=b.dataset.t;drawProfiles()});
+  $('thint').innerHTML=editT==='Allgemein'?'Diese Werte gelten für alle Weinarten, für die du unten keine eigenen Werte festlegst.':(own?`Eigene Werte für ${editT}. <button type="button" id="treset" class="linkbtn">Auf „Allgemein“ zurücksetzen</button>`:`Noch keine eigenen Werte für ${editT} – es gelten die Werte aus „Allgemein“. Sobald du etwas änderst, entsteht ein eigener Eintrag.`);
+  if($('treset'))$('treset').onclick=()=>{const ps=getProfiles(),q=ps.find(x=>x.id===editId);if(q&&q.t){delete q.t[editT];putProfiles(ps);refreshAll()}drawProfiles()};
   $('sliders').innerHTML=DIMS.map(([k,l,a,b])=>`<div class="sl"><div class="t"><span>${l}</span><span id="sv-${k}">${p.v[k]}/5</span></div><input type="range" min="1" max="5" step="1" value="${p.v[k]}" data-k="${k}"><div class="ends"><span>${a}</span><span>${b}</span></div></div>`).join('');
   $('sliders').querySelectorAll('input').forEach(r=>r.oninput=()=>{
     $('sv-'+r.dataset.k).textContent=r.value+'/5';
@@ -765,7 +779,7 @@ function drawProfiles(){
   drawAromen();
   const one=getProfiles().length<2;$('pdel').title=one?'Profil zurücksetzen':'Profil löschen';$('pdel').setAttribute('aria-label',$('pdel').title);
 }
-$('pname').oninput=()=>{mutate(q=>{q.name=$('pname').value},false);drawChips()};
+$('pname').oninput=()=>{mutate(q=>{q.name=$('pname').value},false,true);drawChips()};
 const addAroma=()=>{
   const v=$('paroma').value.trim();if(!v)return;
   mutate(q=>{if(!q.aromen.some(x=>norm(x)===norm(v)))q.aromen.push(v)});
@@ -1053,7 +1067,7 @@ function menuPDF(){
   const fm=v=>v==null?'–':Math.round(v)+' €',fx=x=>{const v=priceVerdict(x);return v?'×'+v.f.toFixed(1).replace('.',',')+' '+v.txt:'–'};
   let h=`<h1>Weinkarte${MENU.karte?' – '+esc(MENU.karte):''}</h1><div class="meta">Oli's WeinApp · ${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()} · ${vis.length} Weine${ft?' ('+esc(ft)+')':''}</div>`;
   if(sel){
-    const L=vis.map(x=>({x,m:matchFor(sel,{profil:x.p})})).sort((a,b)=>(b.m?b.m.pct:-1)-(a.m?a.m.pct:-1));
+    const L=vis.map(x=>({x,m:matchFor(sel,{profil:x.p,typ:x.t})})).sort((a,b)=>(b.m?b.m.pct:-1)-(a.m?a.m.pct:-1));
     h+=`<h2>1. Passt zu mir – Profil „${esc(sel.name)}“</h2><table><tr><th>Wein</th><th>Art</th><th class="r">Trefferquote</th><th class="r">Karte</th></tr>${L.map(({x,m})=>`<tr><td><b>${esc(x.n)} ${esc(x.j)}</b><br>${esc(x.g)}</td><td>${esc(wtype(x))}</td><td class="r">${m?m.pct+' % – '+matchWord(m.pct):'–'}</td><td class="r">${fm(x.pk)}</td></tr>`).join('')}</table>`;
   }
   const L2=[...vis].sort((a,b)=>(b.q??-1)-(a.q??-1));
@@ -1076,7 +1090,7 @@ function drawMenu(){
     else{
       const sel=ps.find(q=>q.id===MENU.pid)||ps[0];MENU.pid=sel.id;
       if(ps.length>1)h+=`<div class="seg">${ps.map(q=>`<button type="button" data-p="${q.id}" class="${q.id===sel.id?'on':''}">${esc(q.name)}</button>`).join('')}</div>`;
-      const L=vis.map(x=>({x,m:matchFor(sel,{profil:x.p})})).sort((a,b)=>(b.m?b.m.pct:-1)-(a.m?a.m.pct:-1));
+      const L=vis.map(x=>({x,m:matchFor(sel,{profil:x.p,typ:x.t})})).sort((a,b)=>(b.m?b.m.pct:-1)-(a.m?a.m.pct:-1));
       h+=L.map(({x,m})=>menuRow(x,m?m.pct+' %':'–',m?matchWord(m.pct):'keine Daten',`<div class="est">Geschmack: Körper ${x.p.koerper||'–'} · Säure ${x.p.saeure||'–'} · Tannin ${x.p.tannin||'–'} · Süße ${x.p.suesse||'–'}</div>`)).join('');
     }
   }else{
