@@ -128,6 +128,10 @@ h1{margin:6px 0 4px}
 .cpanel p{margin:0 0 16px;color:var(--text)}
 .cbtns{display:flex;gap:12px}
 .cbtns button{flex:1;padding:13px 8px;border-radius:12px;font-weight:700;font-size:1rem}
+#pwm{z-index:65}
+#pwno{background:transparent;color:var(--gold);border:2px solid #c47a3c;box-shadow:0 4px 0 #7a4a22}
+#pwyes{background:#c47a3c;color:#1a0f08;border:2px solid #c47a3c;box-shadow:0 4px 0 #7a4a22}
+#pwm input{text-align:center}
 #cno{background:transparent;color:var(--gold);border:2px solid #c47a3c;box-shadow:0 4px 0 #7a4a22}
 #cyes{background:#c47a3c;color:#1a0f08;border:2px solid #c47a3c;box-shadow:0 4px 0 #7a4a22}
 .cbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 #7a4a22}
@@ -231,7 +235,7 @@ h1{margin:6px 0 4px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
 <button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
-<div id="ver" role="button" tabindex="0" title="Seite neu laden">v8.8</div>
+<div id="ver" role="button" tabindex="0" title="Seite neu laden">v8.9</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -314,12 +318,13 @@ h1{margin:6px 0 4px}
       <div class="est">Modellname frei änderbar, falls Google Modelle austauscht.</div>
       <button id="save" type="button" style="margin-top:10px;width:100%">Speichern</button>
       <div class="io" style="margin-top:14px"><button id="kdl" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40v12h44V40"/><path d="M32 8v30M20 26l12 12 12-12"/></svg><span>Key als Datei speichern</span></button><button id="kld" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40v12h44V40"/><path d="M32 38V8M20 20l12-12 12 12"/></svg><span>Key aus Datei laden</span></button></div>
-      <div class="est" style="margin-top:8px">Die Datei „WeinApp-Key.json“ enthält den Key im Klartext – gut aufbewahren und nicht weitergeben. Zum Laden die Datei im Ordner „Downloads“ auswählen.</div>
+      <div class="est" style="margin-top:8px">Die Datei „WeinApp-Key.json“ wird mit einem Passwort verschlüsselt (AES-256). Ohne das Passwort ist sie wertlos – und ohne Passwort kann auch die App sie nicht öffnen. Passwort gut merken! Zum Laden die Datei im Ordner „Downloads“ auswählen.</div>
       <input id="keyf" type="file" hidden>
     </div>
   </div>
 </div>
 
+<div class="modal" id="pwm" hidden><div class="panel cpanel"><h2 id="pwt">Passwort</h2><p id="pwp" class="est" style="margin-bottom:12px"></p><input id="pw1" type="password" autocomplete="off" placeholder="Passwort"><input id="pw2" type="password" autocomplete="off" placeholder="Passwort wiederholen" style="margin-top:8px"><div class="est" id="pwe" style="color:#e0a07a;min-height:1.2em;margin-top:6px"></div><div class="cbtns" style="margin-top:8px"><button id="pwno" type="button">Abbrechen</button><button id="pwyes" type="button">OK</button></div></div></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -509,7 +514,7 @@ function showErr(m,o){
   if(!o.quiet){try{e.scrollIntoView({behavior:'smooth',block:'center'})}catch{}}
 }
 function keyMissing(photo,quiet){
-  showErr('Der Gemini-Key fehlt (z. B. weil der Browser seine Daten gelöscht hat). Der Key muss neu geladen werden – wähle die gespeicherte Datei „WeinApp-Key.json“ im Ordner „Downloads“ aus.',{key:true,photo:photo,quiet:quiet});
+  showErr('Der Gemini-Key fehlt (z. B. weil der Browser seine Daten gelöscht hat). Der Key muss neu geladen werden – wähle die gespeicherte Datei „WeinApp-Key.json“ im Ordner „Downloads“ aus und gib das Passwort ein.',{key:true,photo:photo,quiet:quiet});
 }
 function savePhoto(){
   if(!lastPhoto)return;
@@ -521,13 +526,46 @@ function savePhoto(){
     toast('Foto gespeichert:\n'+name+'\nZu finden in „Downloads“ bzw. in der Galerie.\nSpäter über „Flasche aus Galerie“ auswählen.');
   }catch(e){toast('Foto konnte nicht gespeichert werden')}
 }
+const b64=u=>{let t='';for(const x of u)t+=String.fromCharCode(x);return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function derive(pw,salt,iter){
+  const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encKey(obj,pw){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=250000;
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derive(pw,salt,iter),new TextEncoder().encode(JSON.stringify(obj)));
+  return {art:'gemini-key-enc',v:1,kdf:'PBKDF2-SHA256',iter,salt:b64(salt),iv:b64(iv),data:b64(new Uint8Array(ct))};
+}
+async function decKey(o,pw){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await derive(pw,unb64(o.salt),o.iter||250000),unb64(o.data));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function askPw(title,text,twice,err){
+  return new Promise(res=>{
+    const m=$('pwm'),a=$('pw1'),b=$('pw2');
+    $('pwt').textContent=title;$('pwp').textContent=text;$('pwe').textContent=err||'';a.value='';b.value='';b.style.display=twice?'':'none';m.hidden=false;setTimeout(()=>a.focus(),60);
+    const done=v=>{m.hidden=true;$('pwyes').onclick=$('pwno').onclick=null;a.onkeydown=b.onkeydown=null;res(v)};
+    const ok=()=>{
+      if(!a.value){$('pwe').textContent='Bitte Passwort eingeben.';return}
+      if(twice){if(a.value.length<6){$('pwe').textContent='Mindestens 6 Zeichen.';return}if(a.value!==b.value){$('pwe').textContent='Die Passwörter sind nicht gleich.';return}}
+      done(a.value);
+    };
+    $('pwyes').onclick=ok;$('pwno').onclick=()=>done(null);
+    a.onkeydown=b.onkeydown=e=>{if(e.key==='Enter')ok()};
+  });
+}
 $('kdl').onclick=async()=>{
   const k=($('key').value.trim())||LS.get('wine_key','');
   if(!k){toast('Noch kein Key eingetragen');return}
+  if(!(window.crypto&&crypto.subtle)){alert('Verschlüsselung wird in diesem Browser nicht unterstützt.');return}
+  const pw=await askPw('Key verschlüsseln','Wähle ein Passwort für die Key-Datei. Ohne dieses Passwort lässt sich die Datei nicht mehr öffnen – bitte gut merken.',true);
+  if(pw===null)return;
   try{
-    const r=await saveOut('WeinApp-Key.json',JSON.stringify({art:'gemini-key',key:k,modell:$('model').value.trim()||LS.get('wine_model',DEF)},null,1));
+    const o=await encKey({key:k,modell:$('model').value.trim()||LS.get('wine_model',DEF)},pw);
+    const r=await saveOut('WeinApp-Key.json',JSON.stringify(o,null,1));
     if(r==='aborted'){toast('Abgebrochen – nicht gespeichert');return}
-    toast(r==='shared'?'Key gespeichert:\nWeinApp-Key.json':'Key gespeichert:\nWeinApp-Key.json\nZu finden im Ordner „Downloads“.');
+    toast(r==='shared'?'Key verschlüsselt gespeichert:\nWeinApp-Key.json':'Key verschlüsselt gespeichert:\nWeinApp-Key.json\nZu finden im Ordner „Downloads“.');
   }catch(e){alert('Speichern hat nicht geklappt: '+(e&&e.message||e))}
 };
 $('kld').onclick=()=>$('keyf').click();
@@ -535,14 +573,26 @@ $('keyf').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
     let t=(await f.text()).replace(/^\uFEFF/,'').trim(),k=t,m=null;
-    if(t[0]==='{'){const o=JSON.parse(t);k=String(o.key||'').trim();m=o.modell}
+    if(t[0]==='{'){
+      const o=JSON.parse(t);
+      if(o.art==='gemini-key-enc'){
+        if(!(window.crypto&&crypto.subtle))throw new Error('Entschlüsselung wird in diesem Browser nicht unterstützt.');
+        let d=null,err='';
+        while(!d){
+          const pw=await askPw('Key entschlüsseln','Passwort der Key-Datei eingeben.',false,err);
+          if(pw===null)return;
+          try{d=await decKey(o,pw)}catch{err='Passwort falsch – bitte nochmal versuchen.'}
+        }
+        k=String(d.key||'').trim();m=d.modell;
+      }else{k=String(o.key||'').trim();m=o.modell}
+    }
     k=k.replace(/^["']|["']$/g,'').trim();
     if(!/^[A-Za-z0-9_\-]{20,}$/.test(k))throw 0;
     LS.set('wine_key',k);$('key').value=k;
     if(typeof m==='string'&&m&&!/^gemini-2/.test(m)){LS.set('wine_model',m);$('model').value=m}
     $('err').style.display='none';
     toast('Key geladen – die App ist wieder bereit.');
-  }catch{showErr('Die Datei enthält keinen gültigen Gemini-Key. Bitte „WeinApp-Key.json“ auswählen (oder eine Textdatei, die nur den Key enthält).',{key:true})}
+  }catch(x){showErr('Die Datei enthält keinen gültigen Gemini-Key. Bitte „WeinApp-Key.json“ auswählen.',{key:true})}
 };
 
 const bar=(l,v)=>{v=Math.max(0,Math.min(5,+v||0));return `<div class="bar"><div class="t"><span>${l}</span><span>${v}/5</span></div><div class="b"><i style="width:${v*20}%"></i></div></div>`};
