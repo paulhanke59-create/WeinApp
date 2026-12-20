@@ -231,7 +231,7 @@ h1{margin:6px 0 4px}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bt" viewBox="0 0 20 40"><path class="f" d="M7 1h6v5h-1v8c0 3 6 5 6 12v11q0 2-2 2H4q-2 0-2-2V26c0-7 6-9 6-12V6H7z"/></symbol></defs></svg>
 <button id="gear" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/><circle cx="32" cy="32" r="19"/></svg></button>
-<div id="ver" role="button" tabindex="0" title="Seite neu laden">v8.7</div>
+<div id="ver" role="button" tabindex="0" title="Seite neu laden">v8.8</div>
 <header>
   <svg viewBox="0 0 80 80" width="76" style="display:block;margin:0 auto" fill="none" stroke="#e0a566" stroke-width="2.4" aria-hidden="true"><circle cx="40" cy="40" r="37" fill="#3a281b"/><circle cx="40" cy="40" r="31" stroke="#c47a3c" stroke-dasharray="2 3.5"/><g fill="#e0a566" stroke="none"><use href="#bt" x="31" y="14" width="18" height="36"/><text x="40" y="64" font-size="9" text-anchor="middle" font-family="Georgia">★ ★ ★</text></g></svg>
   <h1 style="margin-top:8px">Oli's WeinApp</h1>
@@ -313,6 +313,9 @@ h1{margin:6px 0 4px}
       <datalist id="models"><option value="gemini-3.5-flash-lite"><option value="gemini-3.5-flash"><option value="gemini-3.5-pro"></datalist>
       <div class="est">Modellname frei änderbar, falls Google Modelle austauscht.</div>
       <button id="save" type="button" style="margin-top:10px;width:100%">Speichern</button>
+      <div class="io" style="margin-top:14px"><button id="kdl" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40v12h44V40"/><path d="M32 8v30M20 26l12 12 12-12"/></svg><span>Key als Datei speichern</span></button><button id="kld" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40v12h44V40"/><path d="M32 38V8M20 20l12-12 12 12"/></svg><span>Key aus Datei laden</span></button></div>
+      <div class="est" style="margin-top:8px">Die Datei „WeinApp-Key.json“ enthält den Key im Klartext – gut aufbewahren und nicht weitergeben. Zum Laden die Datei im Ordner „Downloads“ auswählen.</div>
+      <input id="keyf" type="file" hidden>
     </div>
   </div>
 </div>
@@ -412,7 +415,8 @@ function attachImg(){
   if(i>=0&&!s[i].img){s[i].img=curImg;putSaved(s);drawSaved()}
 }
 async function onFile(e){
-  const f=e.target.files[0];if(!f)return;
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  lastPhoto=f;
   const url=await loadImage(f);
   imgB64=url.split(',')[1];
   showPreview(await thumb(url,480));
@@ -468,7 +472,7 @@ Regeln: Für profil.aromen nenne 5 bis 8 Aromen und nutze bevorzugt gebräuchlic
 async function analyze(inp){
   const key=LS.get('wine_key','');
   $('err').style.display='none';
-  if(!key){showErr('Bitte zuerst über das Zahnrad oben links deinen Gemini API-Key eintragen.');openSettings('key');return}
+  if(!key){keyMissing(!!inp.image);return}
   if(typeof rec!=='undefined'&&rec)rec.stop();
   $('spin').style.display='block';$('result').innerHTML='';cur=null;updateBar();
   try{$('spin').scrollIntoView({behavior:'smooth',block:'center'})}catch{}
@@ -488,10 +492,58 @@ async function analyze(inp){
     const w=JSON.parse(t);
     render(w);attachImg();saveHist(w);
     if(inp.text&&!curImg&&w.erkannt)findLabel(w);
-  }catch(e){showErr('Fehler: '+e.message)}
+  }catch(e){
+    const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||/failed to fetch|networkerror|load failed/i.test(e.message||'');
+    showErr((off?'Keine Verbindung zu Google – die Analyse ist gerade nicht möglich. ':'Fehler: ')+(off?'':e.message),{photo:!!inp.image,retry:inp.image?()=>analyze(inp):null,key:/api key|api_key|permission|invalid/i.test(e.message||'')});
+  }
   finally{$('spin').style.display='none'}
 }
-function showErr(m){$('err').style.display='block';$('err').textContent=m}
+let lastPhoto=null;
+function showErr(m,o){
+  o=o||{};const e=$('err');e.style.display='block';
+  e.innerHTML=`<div>${esc(m)}</div>`+((o.key||o.photo)?`<div class="row" id="errbtns" style="margin-top:10px;gap:8px"></div>`:'');
+  const add=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='mini';b.textContent=t;b.onclick=fn;$('errbtns').appendChild(b)};
+  if(o.key){add('Key aus Datei laden',()=>$('keyf').click());add('Key eintippen',()=>openSettings('key'))}
+  if(o.retry)add('Nochmal versuchen',o.retry);
+  if(o.photo&&lastPhoto)add('Foto speichern',savePhoto);
+  if(!o.quiet){try{e.scrollIntoView({behavior:'smooth',block:'center'})}catch{}}
+}
+function keyMissing(photo,quiet){
+  showErr('Der Gemini-Key fehlt (z. B. weil der Browser seine Daten gelöscht hat). Der Key muss neu geladen werden – wähle die gespeicherte Datei „WeinApp-Key.json“ im Ordner „Downloads“ aus.',{key:true,photo:photo,quiet:quiet});
+}
+function savePhoto(){
+  if(!lastPhoto)return;
+  try{
+    const d=new Date(),z=n=>String(n).padStart(2,'0'),name=`Wein-Foto_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.jpg`;
+    const u=URL.createObjectURL(lastPhoto),a=document.createElement('a');
+    a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();
+    setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},4000);
+    toast('Foto gespeichert:\n'+name+'\nZu finden in „Downloads“ bzw. in der Galerie.\nSpäter über „Flasche aus Galerie“ auswählen.');
+  }catch(e){toast('Foto konnte nicht gespeichert werden')}
+}
+$('kdl').onclick=async()=>{
+  const k=($('key').value.trim())||LS.get('wine_key','');
+  if(!k){toast('Noch kein Key eingetragen');return}
+  try{
+    const r=await saveOut('WeinApp-Key.json',JSON.stringify({art:'gemini-key',key:k,modell:$('model').value.trim()||LS.get('wine_model',DEF)},null,1));
+    if(r==='aborted'){toast('Abgebrochen – nicht gespeichert');return}
+    toast(r==='shared'?'Key gespeichert:\nWeinApp-Key.json':'Key gespeichert:\nWeinApp-Key.json\nZu finden im Ordner „Downloads“.');
+  }catch(e){alert('Speichern hat nicht geklappt: '+(e&&e.message||e))}
+};
+$('kld').onclick=()=>$('keyf').click();
+$('keyf').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    let t=(await f.text()).replace(/^\uFEFF/,'').trim(),k=t,m=null;
+    if(t[0]==='{'){const o=JSON.parse(t);k=String(o.key||'').trim();m=o.modell}
+    k=k.replace(/^["']|["']$/g,'').trim();
+    if(!/^[A-Za-z0-9_\-]{20,}$/.test(k))throw 0;
+    LS.set('wine_key',k);$('key').value=k;
+    if(typeof m==='string'&&m&&!/^gemini-2/.test(m)){LS.set('wine_model',m);$('model').value=m}
+    $('err').style.display='none';
+    toast('Key geladen – die App ist wieder bereit.');
+  }catch{showErr('Die Datei enthält keinen gültigen Gemini-Key. Bitte „WeinApp-Key.json“ auswählen (oder eine Textdatei, die nur den Key enthält).',{key:true})}
+};
 
 const bar=(l,v)=>{v=Math.max(0,Math.min(5,+v||0));return `<div class="bar"><div class="t"><span>${l}</span><span>${v}/5</span></div><div class="b"><i style="width:${v*20}%"></i></div></div>`};
 const kv=(l,v)=>v?`<div class="kv"><b>${l}</b>${esc(v)}</div>`:'';
@@ -1051,7 +1103,7 @@ function mtick(){const e=$('mpt');if(!e)return;const t=Math.round((Date.now()-mT
 function mprog(msg){mMsg=msg;const el=$('menuspin');if(!el.querySelector('.pbar')){el.innerHTML='<div id="mpt"></div><div class="pbar"><i></i></div><button id="mcancel" type="button" class="mcancel">Abbrechen – bisher erkannte Weine anzeigen</button>';$('mcancel').onclick=()=>{mCancel=true;$('mcancel').disabled=true;$('mcancel').textContent='Wird abgebrochen …';if(mAbort)mAbort.abort()}}mtick()}
 async function runMenu(fs,url){
   const key=LS.get('wine_key','');
-  if(!key){showErr('Bitte zuerst über das Zahnrad oben links deinen Gemini API-Key eintragen.');openSettings('key');return}
+  if(!key){keyMissing(false);return}
   $('err').style.display='none';$('menucard').hidden=false;try{$('menucard').scrollIntoView({behavior:'smooth',block:'start'})}catch{}$('menures').innerHTML='';mCancel=false;const run=++mRun;MENU=null;$('menuspin').innerHTML='';$('menuspin').style.display='block';mT0=Date.now();clearInterval(mTimer);mTimer=setInterval(mtick,1000);mprog('Dateien werden vorbereitet …');
   try{
     const parts=[{text:MPROMPT}];let bytes=0;
@@ -1188,6 +1240,7 @@ function drawMenu(){
   c.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{$('textq').value=b.dataset.an;showPreview(null);analyze({text:b.dataset.an})});
 }
 
+if(!LS.get('wine_key',''))keyMissing(false,true);
 $('ver').onclick=()=>{const u=new URL(location.href);u.searchParams.set('r',Date.now());location.replace(u.toString())};
 $('ver').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('ver').click()};
 </script>
